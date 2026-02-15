@@ -1,0 +1,51 @@
+# ==========================================
+# Makefile for MOOGFEB2017 — headless build
+# Target: MOOGSILENT (no SuperMongo)
+# Toolchain: conda-forge GCC/GFortran 10.x
+# ==========================================
+
+FC ?= $(CONDA_PREFIX)/bin/x86_64-conda-linux-gnu-gfortran
+
+# Fixed-form, 72 columns: essential for MOOGFEB2017
+
+#FFLAGS = -O2 -ffixed-form -ffixed-line-length-72 -std=legacy -fno-second-underscore
+FFLAGS = -O2 -w -std=legacy
+
+# If you ever need f2c calling/return conventions:
+# FFLAGS += -ff2c
+
+PROG = MOOGSILENT
+
+# Core sources (NO *_old and NO SuperMongo/X11 plot drivers)
+SRCS_CORE = \
+  Abfind.f Abpop.f Batom.f Begin.f Binary.f Bmolec.f Boxit.f Calmod.f \
+  Cdcalc.f Chabund.f Cog.f Cogsyn.f Correl.f Curve.f Damping.f Defcolor.f \
+  Discov.f Doflux.f Eqlib.f Estim.f Ewfind.f Ewweighted.f Fakeline.f Finish.f \
+  Findtic.f Gammabark.f Getasci.f Getcount.f Getnum.f Getsyns.f Gridplo.f \
+  Gridsyn.f Infile.f Inlines.f Inmodel.f Invert.f Jexpint.f Lineabund.f \
+  Lineinfo.f Linlimit.f Minimax.f Molquery.f Mydriver.f Nansi.f Nearly.f \
+  Number.f Obshead.f Oneline.f OpacHelium.f OpacHydrogen.f Opaccouls.f \
+  Opacit.f Opacmetals.f Opacscat.f Params.f Partfn.f Partnew.f Prinfo.f \
+  Putasci.f Readobs.f Rinteg.f Smooth.f Stats.f Sunder.f Synth.f Synpop.f \
+  Synspec.f Tablepop.f Taukap.f Total.f Trudamp.f Ucalc.f Vargauss.f \
+  Vmacro.f Voigt.f Wavecalc.f Weedout.f Writenumber.f Blends.f Crosscorr.f \
+  Blankstring.f Binplotprep.f Plotit.f Pltabun.f Pltcog.f Pltflux.f Pltspec.f Plotremember.f \
+  stubs_plot.f   # <-- our headless replacements for makeplot/drawcurs/pointcurs
+
+MAIN = Moogsilent.f
+OBJS = $(SRCS_CORE:.f=.o) $(MAIN:.f=.o)
+
+all: $(PROG)
+
+$(PROG): $(OBJS)
+	$(FC) $(FFLAGS) -o $(PROG) $(OBJS)
+
+%.o: %.f
+	$(FC) $(FFLAGS) -c $<
+
+clean:
+	rm -f *.o *.mod $(PROG)
+
+rebuild: clean all
+
+.PHONY: all clean rebuild

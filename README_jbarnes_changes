@@ -1,0 +1,7 @@
+SPECIES build using conda virtual environment - J. Barnes 15/02/2026
+
+- Python 3.8
+- Debugging line added to SPECIES.py
+- Rebuild MOOGSILENT (no plotting) - Added Makefile.jbarnes_silent to facilitate build
+- Modifications to Atmos.py and FindIsochrones.py needed
+

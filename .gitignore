@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+.env
+
+# Logs, temp, caches
+*.log
+debugging_files/
+temp*.log
+*.tmp
+
+# SPECIES outputs & heavy artifacts
+output/
+EW/plots_EW/
+isochrones/plots/
+isochrones/*_samples.h5
+chains/
+Spectra/*_res.fits
+Spectra/*_rest.fits
+
+# MOOG build outputs
+MOOGFEB2017/*.o
+MOOGFEB2017/*.mod
+MOOGFEB2017/MOOG
+MOOGFEB2017/MOOGSILENT
+
+# Parfiles, intermediates (if you want to keep only templates)
+MOOGFEB2017/*.par
+*.pdf
+*.png
+
+# Jupyter junk (if you ever run notebooks nearby)
+.ipynb_checkpoints/

@@ -1,0 +1,21 @@
+synth
+terminal 'null'
+standard_out 'standard.out'
+summary_out  'summary.out'
+smoothed_out 'S.out'
+
+model_in 'atm_models/cvikgq_v.atm'
+lines_in 'MOOG_linelist/L.txt'
+
+atmosphere 1
+molecules  1
+lines      1
+freeform   1
+
+synlimits
+6165.10 6165.60 0.01
+
+abundances 1
+26 -0.26
+
+plot 0

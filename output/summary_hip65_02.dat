@@ -1,0 +1,2 @@
+ Starname    [Fe/H]  err_[Fe/H]  Temperature  err_T   logg  err_logg      logL  err_logL1  err_logL2  vsini  err_vsini      Mass  err_mass1  err_mass2  exception  use_Tc  use_vt  use_iso_logg  Instrument 
+    hip65     -0.35       0.010       5574.2  0.010  4.900     0.010     -0.33      0.002      0.002  0.000      0.000      0.83      0.002      0.002          2      no     yes            no       HARPS 

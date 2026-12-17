@@ -1,0 +1,11 @@
+abfind
+terminal 'null'
+atmosphere 1
+molecules 1
+lines 1
+freeform 1
+standard_out '/home/jbarnes/Apps/SPECIES/output/oratkj.test'
+summary_out '/home/jbarnes/Apps/SPECIES/output/oratkj_out.test'
+model_in '/home/jbarnes/Apps/SPECIES/atm_models/oratkj.atm'
+lines_in '/home/jbarnes/Apps/SPECIES/MOOG_linelist/lines.oratkj.txt'
+plot 0

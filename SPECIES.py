@@ -29,6 +29,166 @@ from astropy.io import fits, ascii
 from astropy.table import Table, hstack, Column
 from Spectra import spectra
 from CalcParams import multi_run_wrapper
+import traceback
+
+_np=np
+import logging
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.DEBUG)
+
+
+def print_context(path, center, width=5):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            lines = f.readlines()
+        start = max(1, center - width)
+        end = min(len(lines), center + width)
+        for j in range(start, end + 1):
+            logger.error("%6d: %s", j, lines[j-1].rstrip("\n"))
+    except Exception as e:
+        logger.error("Failed printing context for %s:%s (%s)", path, center, e)
+
+_real_genfromtxt = np.genfromtxt
+
+def _jb_genfromtxt(*args, **kwargs):
+    path = args[0] if (args and isinstance(args[0], str)) else None
+    if path:
+        logger.debug("JBARNES genfromtxt -> %s", path)
+    try:
+        return _real_genfromtxt(*args, **kwargs)
+    except ValueError:
+        if path:
+            i, bad = _log_first_non_numeric(path)
+            if i:
+                logger.error("genfromtxt failed on %s at data line %d: %r", path, i, bad)
+                print_context(path, i, width=5)  # <<< NEW: show surrounding lines
+        raise
+np.genfromtxt = _jb_genfromtxt
+
+# Put this where your _jb_genfromtxt is defined (or a shared utils module)
+
+def _log_first_non_numeric(path):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            for i, ln in enumerate(f, 1):
+                body = ln.split('#', 1)[0].strip()
+                if not body:
+                    continue
+                # flags headers, banners ('abundances'), FeI/NiI labels, etc.
+                if any(ch.isalpha() for ch in body):
+                    return i, ln.rstrip()
+                try:
+                    _ = [float(tok) for tok in body.split()]
+                except ValueError:
+                    return i, ln.rstrip()
+    except Exception:
+        pass
+    return None, None
+
+def genfromtxt_safe(path, **kwargs):
+    import numpy as np
+    try:
+        return np.genfromtxt(path, **kwargs)
+    except ValueError:
+        where = _log_first_non_numeric(path)
+        if where:
+            i, bad = where
+            logger.error("genfromtxt failed on %s at data line %d: %r",
+                         path, i, bad)
+        raise
+
+
+# Helper you already have
+i1, bad1 = _log_first_non_numeric("./Spectra/lines_ab.dat")
+print("lines_ab.dat -> first non-numeric at line", i1, ":", repr(bad1))
+
+i2, bad2 = _log_first_non_numeric("./Spectra/linelist_vsini.dat")
+print("linelist_vsini.dat -> first non-numeric at line", i2, ":", repr(bad2))
+
+def print_context(path, center, width=5):
+    with open(path, 'r', encoding='utf-8', errors='replace') as f:
+        lines = f.readlines()
+    start = max(1, center - width)
+    end = min(len(lines), center + width)
+    for j in range(start, end + 1):
+        print(f"{j:6d}: {lines[j-1]}", end='')
+
+if i1:
+    print("\nContext for lines_ab.dat:")
+    print_context("./Spectra/lines_ab.dat", i1, 5)
+
+if i2:
+    print("\nContext for linelist_vsini.dat:")
+    print_context("./Spectra/linelist_vsini.dat", i2, 5)
+
+#### ========= JBARNES: deep I/O tracer (temporary) =========
+###import numpy as _np
+###import traceback as _tb
+###from astropy.io import ascii as _ascii
+###import builtins as _builtins
+###
+#### keep originals
+###__real_genfromtxt = _np.genfromtxt
+###__real_loadtxt = _np.loadtxt
+###__real_ascii_read = _ascii.read
+###__real_float = float
+###
+###def __preview_file(path, n=5):
+###    try:
+###        with open(path, "r", errors="ignore") as f:
+###            head = [next(f, "").rstrip("\n") for _ in range(n)]
+###        return head
+###    except Exception as e:
+###        return [f"<preview failed: {e}>"]
+###
+###def __jb_log(prefix, path_or_obj, extra=None):
+###    st = "".join(_tb.format_stack(limit=6))
+###    if isinstance(path_or_obj, str):
+###        head = __preview_file(path_or_obj, n=6)
+###        _np.set_printoptions(suppress=True)
+###        import logging
+###        logging.error(
+###            "JBTRACE %s -> %s\nHEAD:\n%s\nSTACK:\n%s",
+###            prefix, path_or_obj, "\n".join(head), st
+###        )
+###    else:
+###        import logging
+###        logging.error("JBTRACE %s (non-path arg: %r)\nSTACK:\n%s",
+###                      prefix, path_or_obj, st)
+###
+###def _jb_genfromtxt(*args, **kwargs):
+###    path = args[0] if (args and isinstance(args[0], str)) else None
+###    if path:
+###        __jb_log("GENFROMTXT", path)
+###    return __real_genfromtxt(*args, **kwargs)
+###
+###def _jb_loadtxt(*args, **kwargs):
+###    path = args[0] if (args and isinstance(args[0], str)) else None
+###    if path:
+###        __jb_log("LOADTXT", path)
+###    return __real_loadtxt(*args, **kwargs)
+###
+###def _jb_ascii_read(*args, **kwargs):
+###    path = args[0] if (args and isinstance(args[0], str)) else None
+###    if path:
+###        __jb_log("ASCII.READ", path)
+###    return __real_ascii_read(*args, **kwargs)
+###
+###def _jb_float(x):
+###    try:
+###        return __real_float(x)
+###    except Exception as e:
+###        import logging
+###        st = "".join(_tb.format_stack(limit=6))
+###        logging.error("JBTRACE float() failed for %r   <-- THIS token caused the crash\nSTACK:\n%s", x, st)
+###        raise
+###
+#### activate tracers
+###_np.genfromtxt = _jb_genfromtxt
+###_np.loadtxt = _jb_loadtxt
+###_ascii.read = _jb_ascii_read
+###_builtins.float = _jb_float
+#### ========= END JBARNES deep I/O tracer =========
 
 
 print('\n\n\t*****************************************')
@@ -327,7 +487,8 @@ else:
                 logging.error('line %d: %s', exc_tb.tb_lineno, e)
                 logging.error(exc_type)
                 logging.error(exc_obj)
-                logging.error(exc_tb)
+                #logging.error(exc_tb)
+                logging.error("FULL TRACEBACK:\n%s", traceback.format_exc())
                 result = (s, 0.0, 0.0, 0.0, 0.0, 2, 0, 0, 0.0, 0.0,\
                           {}, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,\
                           0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,\
@@ -335,7 +496,7 @@ else:
                           0.0, 0.0, 0.0, 'no', 'no', 'no', 0.0, 0.0, 'None', 0.0,\
                           0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
             RESULTS.append(result)
-        RESULTS = np.array(RESULTS)
+        RESULTS = np.array(RESULTS, dtype=object)
         
 
     else:
@@ -363,7 +524,7 @@ else:
 
         POOL = mp.Pool(NCORES, maxtasksperchild=10)
         RESULTS = POOL.map(multi_run_wrapper, ARG_LIST, chunksize=1)
-        RESULTS = np.array(RESULTS)
+        RESULTS = np.array(RESULTS, dtype=object)
         POOL.close()
 
         I_NONE = np.where(RESULTS.T[0] is None)[0]
@@ -505,8 +666,26 @@ else:
     DATA['P_preMS'].format = DATA['P_MS'].format = DATA['P_RGB'].format = \
                 DATA['P_HB'].format = DATA['P_postHB'].format = '%.3f'
     
+
     if ABUNDANCE:
-        nameions = np.unique(ascii.read('Spectra/%s' % LINELIST_AB, comment='-')['ele'])
+        # lines_ab.dat is whitespace-delimited with two header lines now commented with '#'
+        tbl_ab = ascii.read(
+            f"Spectra/{LINELIST_AB}",
+            format="basic",      # explicit, whitespace-delimited
+            guess=False,         # avoid fragile format guessing
+            encoding='utf-8',
+            fast_reader=False,   # stability over speed
+            comment="#",         # your headers start with '#'
+            names=["wl", "excit", "loggf", "ele", "num"],  # column names
+        )
+
+        nameions = np.unique(tbl_ab["ele"])
+
+
+        print(tbl_ab[:5])
+        print("dtype:", tbl_ab.dtype)
+        print("ions:", np.unique(tbl_ab["ele"]))
+
         data_ab = Table()
         for n in nameions:
             if n in ['FeI', 'FeII']:
@@ -548,6 +727,21 @@ else:
         NOT_INCLUDED = ORIGINAL_COLUMNS[np.isin(ORIGINAL_COLUMNS, COLUMNS, invert=True)]
         DATA.remove_columns(NOT_INCLUDED)
 
+
+        from astropy.table import Table
+
+        # 1) ensure numpy types untouched:
+        assert isinstance(np.float32, type), f"np.float32 mutated: {repr(np.float32)}"
+        assert isinstance(np.float64, type), f"np.float64 mutated: {repr(np.float64)}"
+
+        # 2) ensure column names are pure strings:
+        DATA.rename_columns(DATA.colnames, [str(n) for n in DATA.colnames])
+
+        # 3) ensure units/metadata don’t inject numpy scalars as names or keywords
+        for key in list(DATA.meta.keys()):
+            if not isinstance(key, str):
+                DATA.meta[str(key)] = DATA.meta.pop(key)
+
     if SAVE_AS_ASCII:
         ascii.write(DATA, './output/%s_full.dat' % FILE_OUTPUT, \
                     format='fixed_width', delimiter=None, overwrite=True)
@@ -567,3 +761,4 @@ print('\t Time in hours:   %.4f' % (TIME_SECONDS/3600.))
 print('\n\t*****************************************\n')
 print('\t Thank you for using SPECIES\n')
 print('\t*****************************************\n')
+

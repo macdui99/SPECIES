@@ -1,0 +1,502 @@
+lines_ab.dat -> first non-numeric at line 3 : '5148.838    2.102    -2.044  NaI      11.0'
+linelist_vsini.dat -> first non-numeric at line 3 : '6027.05  4.08   -1.09   FeI  26.0'
+
+Context for lines_ab.dat:
+     1: # WL          Excit    loggf   ele      num    
+     2: # -------     -------- ------- ---      ---    
+     3: 5148.838    2.102    -2.044  NaI      11.0   
+     4: 5682.633    2.102    -0.706  NaI      11.0   
+     5: 5688.193    2.104    -1.406  NaI      11.0   
+     6: 5688.205    2.104    -0.452  NaI      11.0   
+     7: 6154.226    2.102    -1.547  NaI      11.0   
+     8: 6160.747    2.104    -1.246  NaI      11.0   
+
+Context for linelist_vsini.dat:
+     1: # WL             Excit   loggf   Elm_Ion lt
+     2: # ------- ----- ------ --- ----
+     3: 6027.05  4.08   -1.09   FeI  26.0
+     4: 6151.62  2.18   -3.30   FeI  26.0
+     5: 6165.36  4.14   -1.46   FeI  26.0
+     6: 6705.10  4.61   -0.98   FeI  26.0
+     7: 6767.77  1.83   -2.17   NiI  28.0
+
+
+	*****************************************
+	 WELCOME TO SPECIES
+
+	 Written by Maritza Soto
+	 Send your comments to marisotov@gmail.com
+	*****************************************
+
+	 Reading the input values...
+	 Checking the spectra and correcting (or not) to restframe.
+
+	hd11231_01
+		Found HARPS spectra
+		There is already a file named ./Spectra/hd11231_01_harps_res.fits
+
+
+	 The computation will be carried out for the following stars (1): 
+			hd11231_01_harps
+		Starting computation for hd11231_01_harps (1/1)
+		Creating EW file for hd11231_01_harps
+			Line 5494.47: Incorrect fit
+			Line 5522.45: a=-0.13, mu=5522.4, s=0.093, EW= 31.12, rejt=0.990, snr=101.45
+			Line 5524.24: Incorrect fit
+			Line 5539.29: a=-0.04, mu=5539.3, s=0.099, EW=  9.87, rejt=0.990, snr=101.45
+			Line 5552.69: Incorrect fit
+			Line 5560.22: a=-0.18, mu=5560.2, s=0.095, EW= 42.08, rejt=0.990, snr=101.45
+			Line 5568.86: a=-0.02, mu=5568.9, s=0.075, EW=  4.36, rejt=0.990, snr=101.45
+			Line 5577.03: a=-0.05, mu=5577.0, s=0.066, EW=  8.16, rejt=0.990, snr=101.45
+			Line 5586.77: Incorrect fit
+			Line 5587.58: a=-0.10, mu=5587.6, s=0.098, EW= 24.32, rejt=0.990, snr=101.45
+			Line 5595.05: Incorrect fit
+			Line 5608.98: Incorrect fit
+			Line 5609.97: Incorrect fit
+			Line 5611.36: Incorrect fit
+			Line 5618.64: a=-0.17, mu=5618.6, s=0.099, EW= 41.39, rejt=0.990, snr=101.45
+			Line 5619.61: a=-0.09, mu=5619.6, s=0.098, EW= 21.59, rejt=0.990, snr=101.45
+			Line 5635.83: a=-0.10, mu=5635.8, s=0.081, EW= 19.72, rejt=0.990, snr=101.45
+			Line 5636.71: a=-0.04, mu=5636.7, s=0.076, EW=  8.39, rejt=0.990, snr=101.45
+			Line 5650.00: a=-0.12, mu=5650.0, s=0.091, EW= 27.00, rejt=0.990, snr=101.45
+			Line 5651.48: Incorrect fit
+			Line 5652.33: a=-0.07, mu=5652.3, s=0.096, EW= 17.99, rejt=0.990, snr=101.45
+			Line 5661.02: Incorrect fit
+			Line 5661.35: a=-0.05, mu=5661.3, s=0.088, EW= 10.83, rejt=0.990, snr=101.45
+			Line 5677.69: a=-0.02, mu=5677.7, s=0.067, EW=  4.21, rejt=0.990, snr=101.45
+			Line 5678.39: Incorrect fit
+			Line 5680.24: Incorrect fit
+			Line 5701.56: a=-0.28, mu=5701.6, s=0.093, EW= 66.00, rejt=0.990, snr=101.45
+			Line 5717.84: Incorrect fit
+			Line 5731.77: a=-0.19, mu=5731.8, s=0.098, EW= 47.23, rejt=0.990, snr=101.45
+			Line 5738.24: a=-0.02, mu=5738.2, s=0.088, EW=  4.76, rejt=0.990, snr=101.45
+			Line 5741.86: a=-0.09, mu=5741.9, s=0.085, EW= 19.14, rejt=0.990, snr=101.45
+			Line 5742.96: a=-0.01, mu=5742.9, s=0.087, EW=  2.88, rejt=0.990, snr=101.45
+			Line 5752.04: Incorrect fit
+			Line 5754.41: a=-0.04, mu=5754.4, s=0.040, EW=  4.26, rejt=0.990, snr=101.45
+			Line 5759.26: Incorrect fit
+			Line 5760.36: Incorrect fit
+			Line 5775.09: a=-0.20, mu=5775.1, s=0.095, EW= 48.07, rejt=0.990, snr=101.45
+			Line 5778.46: Incorrect fit
+			Line 5784.67: a=-0.05, mu=5784.7, s=0.036, EW=  4.74, rejt=0.990, snr=101.45
+			Line 5793.92: Incorrect fit
+			Line 5806.73: Incorrect fit
+			Line 5811.91: a=-0.03, mu=5811.9, s=0.062, EW=  4.32, rejt=0.990, snr=101.45
+			Line 5814.82: a=-0.06, mu=5814.8, s=0.091, EW= 12.76, rejt=0.990, snr=101.45
+			Line 5835.11: a=-0.04, mu=5835.1, s=0.076, EW=  6.75, rejt=0.990, snr=101.45
+			Line 5837.70: Incorrect fit
+			Line 5849.69: a=-0.03, mu=5849.7, s=0.052, EW=  3.58, rejt=0.990, snr=101.45
+			Line 5853.15: Incorrect fit
+			Line 5855.09: Incorrect fit
+			Line 5856.10: Incorrect fit
+			Line 5858.79: a=-0.03, mu=5858.8, s=0.083, EW=  6.71, rejt=0.990, snr=101.45
+			Line 5859.60: Incorrect fit
+			Line 5861.11: Incorrect fit
+			Line 5862.37: Incorrect fit
+			Line 5879.49: a=-0.04, mu=5879.5, s=0.087, EW=  9.33, rejt=0.990, snr=101.45
+			Line 5880.03: Incorrect fit
+			Line 5881.28: a=-0.04, mu=5881.3, s=0.100, EW=  9.06, rejt=0.990, snr=101.45
+			Line 5902.48: Incorrect fit
+			Line 5905.68: a=-0.20, mu=5905.7, s=0.097, EW= 47.53, rejt=0.990, snr=101.45
+			Line 5927.80: Incorrect fit
+			Line 5929.68: a=-0.13, mu=5929.7, s=0.036, EW= 11.43, rejt=0.990, snr=101.45
+			Line 5930.19: Incorrect fit
+			Line 5933.81: a=-0.03, mu=5933.8, s=0.088, EW=  6.23, rejt=0.990, snr=101.45
+			Line 5934.67: Incorrect fit
+			Line 5947.53: a=-0.03, mu=5947.5, s=0.098, EW=  6.30, rejt=0.990, snr=101.45
+			Line 5956.71: a=-0.11, mu=5956.7, s=0.072, EW= 19.23, rejt=0.990, snr=101.45
+			Line 5976.79: a=-0.12, mu=5976.8, s=0.050, EW= 14.63, rejt=0.990, snr=101.45
+			Line 5984.83: Incorrect fit
+			Line 6003.02: Incorrect fit
+			Line 6007.97: a=-0.19, mu=6008.0, s=0.095, EW= 45.32, rejt=0.990, snr=101.45
+			Line 6008.57: Incorrect fit
+			Line 6015.24: Incorrect fit
+			Line 6019.37: a=-0.01, mu=6019.3, s=0.040, EW=  1.43, rejt=0.990, snr=101.45
+			Line 6027.06: Incorrect fit
+			Line 6056.01: Incorrect fit
+			Line 6065.49: Incorrect fit
+			Line 6078.50: Incorrect fit
+			Line 6079.02: a=-0.17, mu=6079.0, s=0.028, EW= 11.93, rejt=0.990, snr=101.45
+			Line 6082.72: Incorrect fit
+			Line 6089.57: a=-0.09, mu=6089.6, s=0.098, EW= 22.52, rejt=0.990, snr=101.45
+			Line 6093.65: a=-0.08, mu=6093.7, s=0.092, EW= 18.20, rejt=0.990, snr=101.45
+			Line 6094.38: Incorrect fit
+			Line 6096.67: Incorrect fit
+			Line 6098.25: Incorrect fit
+			Line 6120.26: Incorrect fit
+			Line 6137.00: Incorrect fit
+			Line 6151.62: a=-0.10, mu=6151.6, s=0.093, EW= 23.86, rejt=0.990, snr=101.45
+			Line 6157.73: Incorrect fit
+			Line 6165.36: a=-0.13, mu=6165.4, s=0.096, EW= 32.36, rejt=0.990, snr=101.45
+			Line 6173.34: Incorrect fit
+			Line 6187.40: Incorrect fit
+			Line 6188.00: a=-0.12, mu=6188.0, s=0.097, EW= 29.94, rejt=0.990, snr=101.45
+			Line 6199.51: Incorrect fit
+			Line 6200.32: a=-0.20, mu=6200.3, s=0.096, EW= 49.42, rejt=0.990, snr=101.45
+			Line 6213.44: a=-0.25, mu=6213.4, s=0.090, EW= 57.32, rejt=0.990, snr=101.45
+			Line 6219.29: a=-0.28, mu=6219.3, s=0.095, EW= 65.99, rejt=0.990, snr=101.45
+			Line 6220.79: a=-0.03, mu=6220.8, s=0.095, EW=  8.28, rejt=0.990, snr=101.45
+			Line 6226.74: a=-0.07, mu=6226.7, s=0.088, EW= 14.45, rejt=0.990, snr=101.45
+			Line 6232.65: Incorrect fit
+			Line 6240.65: a=-0.11, mu=6240.7, s=0.082, EW= 22.22, rejt=0.990, snr=101.45
+			Line 6246.33: Incorrect fit
+			Line 6252.57: Incorrect fit
+			Line 6265.14: Incorrect fit
+			Line 6270.23: Incorrect fit
+			Line 6280.62: a=-0.13, mu=6280.6, s=0.081, EW= 27.21, rejt=0.990, snr=101.45
+			Line 6297.80: Incorrect fit
+			Line 6301.51: Incorrect fit
+			Line 6303.47: Incorrect fit
+			Line 6311.50: Incorrect fit
+			Line 6315.81: a=-0.11, mu=6315.8, s=0.079, EW= 22.60, rejt=0.990, snr=101.45
+			Line 6322.69: a=-0.16, mu=6322.7, s=0.086, EW= 33.92, rejt=0.990, snr=101.45
+			Line 6330.85: Incorrect fit
+			Line 6335.34: Incorrect fit
+			Line 6380.75: Incorrect fit
+			Line 6392.54: Incorrect fit
+			Line 6393.61: Incorrect fit
+			Line 6421.36: Incorrect fit
+			Line 6436.41: Incorrect fit
+			Line 6481.88: Incorrect fit
+			Line 6498.95: Incorrect fit
+			Line 6518.37: a=-0.07, mu=6518.3, s=0.078, EW= 14.38, rejt=0.990, snr=101.45
+			Line 6533.94: a=-0.06, mu=6533.9, s=0.057, EW=  9.13, rejt=0.990, snr=101.45
+			Line 6574.25: Incorrect fit
+			Line 6581.22: Incorrect fit
+			Line 6591.31: Incorrect fit
+			Line 6593.88: Incorrect fit
+			Line 6608.04: Incorrect fit
+			Line 6609.12: Incorrect fit
+			Line 6627.56: Incorrect fit
+			Line 6633.76: Incorrect fit
+ MultiNest Warning: no resume file found, starting from scratch
+ *****************************************************
+ MultiNest v3.10
+ Copyright Farhan Feroz & Mike Hobson
+ Release Jul 2015
+
+ no. of live points =  600
+ dimensionality =    5
+ *****************************************************
+ ln(ev)=  -28.766860899017463      +/-  0.11651058739263280     
+ Total Likelihood Evaluations:        19233
+ Sampling finished. Exiting MultiNest
+ MultiNest Warning: no resume file found, starting from scratch
+ *****************************************************
+ MultiNest v3.10
+ Copyright Farhan Feroz & Mike Hobson
+ Release Jul 2015
+
+ no. of live points =  600
+ dimensionality =    5
+ *****************************************************
+ ln(ev)=  -25.996088266928247      +/-  0.11472075110067441     
+ Total Likelihood Evaluations:        21623
+ Sampling finished. Exiting MultiNest
+			Line 6667.43: Incorrect fit
+			Line 6667.72: Incorrect fit
+			Line 6699.14: Incorrect fit
+			Line 6703.58: Incorrect fit
+			Line 6704.49: Incorrect fit
+			Line 6713.75: Incorrect fit
+			Line 6725.36: Incorrect fit
+			Line 6726.67: a=-0.14, mu=6726.7, s=0.056, EW= 19.07, rejt=0.990, snr=101.45
+			Line 6733.15: Incorrect fit
+			Line 6739.52: Incorrect fit
+			Line 6745.97: Incorrect fit
+			Line 6750.16: a=-0.20, mu=6750.2, s=0.096, EW= 48.17, rejt=0.990, snr=101.45
+			Line 6753.47: Incorrect fit
+			Line 6756.55: Incorrect fit
+			Line 6786.86: Incorrect fit
+			Line 6793.26: Incorrect fit
+			Line 6796.12: Incorrect fit
+			Line 6804.30: Incorrect fit
+			Line 6806.86: a=-0.03, mu=6806.9, s=0.034, EW=  2.22, rejt=0.990, snr=101.45
+			Line 6810.27: a=-0.04, mu=6810.3, s=0.056, EW=  5.16, rejt=0.990, snr=101.45
+			Line 5100.66: a=-0.15, mu=5100.6, s=0.084, EW= 32.56, rejt=0.990, snr=101.45
+			Line 5132.67: a=-0.18, mu=5132.7, s=0.082, EW= 36.00, rejt=0.990, snr=101.45
+			Line 5136.80: a=-0.12, mu=5136.8, s=0.088, EW= 26.18, rejt=0.990, snr=101.45
+			Line 5197.58: a=-0.49, mu=5197.6, s=0.096, EW=117.90, rejt=0.990, snr=101.45
+			Line 5234.63: a=-0.49, mu=5234.6, s=0.098, EW=120.41, rejt=0.990, snr=101.45
+			Line 5264.81: a=-0.23, mu=5264.8, s=0.076, EW= 43.54, rejt=0.990, snr=101.45
+			Line 5284.11: a=-0.37, mu=5284.1, s=0.088, EW= 80.50, rejt=0.990, snr=101.45
+			Line 5414.08: a=-0.22, mu=5414.1, s=0.084, EW= 45.50, rejt=0.990, snr=101.45
+			Line 5425.26: a=-0.29, mu=5425.3, s=0.093, EW= 66.98, rejt=0.990, snr=101.45
+			Line 5627.50: a=-0.09, mu=5627.5, s=0.088, EW= 19.12, rejt=0.990, snr=101.45
+			Line 5991.38: a=-0.20, mu=5991.4, s=0.099, EW= 49.88, rejt=0.990, snr=101.45
+			Line 6084.11: Incorrect fit
+			Line 6113.33: a=-0.07, mu=6113.3, s=0.066, EW= 11.23, rejt=0.990, snr=101.45
+			Line 6149.25: Incorrect fit
+			Line 6239.95: Incorrect fit
+			Line 6247.56: Incorrect fit
+			Line 6369.46: Incorrect fit
+			Line 6416.93: Incorrect fit
+			Line 6432.68: Incorrect fit
+			Line 6456.39: a=-0.27, mu=6456.4, s=0.099, EW= 66.74, rejt=0.990, snr=101.45
+			Line 6516.08: Incorrect fit
+		Alias for hd11231_01_harps is hojtqe
+error 404 Client Error: Not Found for url: https://vizier.cds.unistra.fr/viz-bin/votable
+error 404 Client Error: Not Found for url: https://vizier.cds.unistra.fr/viz-bin/votable
+		Computing mass...
+		Creating isochrones
+		Recomputing with logg = logg_iso
+		[Fe/H] out of bounds, no extrapolation curve created
+		Isochrones created for [Fe/H] = 0.5
+		Creating isochrones
+		Creating abundance EW file for hd11231_01_harps
+		Creating EW file for hd11231_01_harps_ab
+			Line 5148.84: Incorrect fit
+			Line 5682.63: a=-0.29, mu=5682.6, s=0.091, EW= 66.75, rejt=0.990, snr=101.45
+			Line 5688.19: Incorrect fit
+			Line 5688.20: Incorrect fit
+			Line 6154.23: a=-0.02, mu=6154.2, s=0.000, EW=  0.00, rejt=0.990, snr=101.45
+			Line 6160.75: a=-0.14, mu=6160.8, s=0.085, EW= 30.70, rejt=0.990, snr=101.45
+			Line 5528.40: Incorrect fit
+			Line 5711.09: Incorrect fit
+			Line 5785.31: Incorrect fit
+			Line 6318.72: Incorrect fit
+			Line 5557.06: Incorrect fit
+			Line 6696.02: Incorrect fit
+			Line 6698.67: Incorrect fit
+			Line 5645.61: a=-0.08, mu=5645.6, s=0.082, EW= 16.55, rejt=0.990, snr=101.45
+			Line 5666.68: Incorrect fit
+			Line 5675.42: Incorrect fit
+			Line 5690.43: a=-0.18, mu=5690.4, s=0.095, EW= 42.58, rejt=0.990, snr=101.45
+			Line 5701.10: a=-0.13, mu=5701.1, s=0.088, EW= 28.79, rejt=0.990, snr=101.45
+			Line 5747.67: a=-0.01, mu=5747.7, s=0.034, EW=  0.84, rejt=0.990, snr=101.45
+			Line 5772.15: a=-0.14, mu=5772.1, s=0.091, EW= 32.50, rejt=0.990, snr=101.45
+			Line 5780.38: Incorrect fit
+			Line 6125.02: a=-0.09, mu=6125.0, s=0.087, EW= 18.84, rejt=0.990, snr=101.45
+			Line 6131.57: Incorrect fit
+			Line 6131.85: Incorrect fit
+			Line 6142.48: Incorrect fit
+			Line 6145.02: Incorrect fit
+			Line 6155.13: Incorrect fit
+			Line 6237.32: Incorrect fit
+			Line 6243.81: Incorrect fit
+			Line 6407.29: Incorrect fit
+			Line 6414.98: Incorrect fit
+			Line 6526.63: Incorrect fit
+			Line 6527.20: a=-0.13, mu=6527.2, s=0.047, EW= 14.98, rejt=0.990, snr=101.45
+			Line 6721.85: a=-0.16, mu=6721.8, s=0.095, EW= 38.40, rejt=0.990, snr=101.45
+			Line 6741.63: Incorrect fit
+			Line 5260.39: a=-0.04, mu=5260.4, s=0.019, EW=  1.90, rejt=0.990, snr=101.45
+			Line 5261.70: a=-0.38, mu=5261.7, s=0.097, EW= 92.57, rejt=0.990, snr=101.45
+			Line 5349.47: a=-0.38, mu=5349.5, s=0.095, EW= 90.99, rejt=0.990, snr=101.45
+			Line 5512.98: a=-0.32, mu=5513.0, s=0.100, EW= 79.48, rejt=0.990, snr=101.45
+			Line 5590.11: Incorrect fit
+			Line 5867.13: a=-0.02, mu=5867.1, s=0.079, EW=  3.13, rejt=0.990, snr=101.45
+			Line 5867.56: a=-0.07, mu=5867.6, s=0.098, EW= 16.98, rejt=0.990, snr=101.45
+			Line 6102.10: Incorrect fit
+			Line 6156.02: a=-0.03, mu=6156.0, s=0.072, EW=  5.42, rejt=0.990, snr=101.45
+			Line 6166.44: Incorrect fit
+			Line 6169.04: Incorrect fit
+			Line 6169.56: Incorrect fit
+			Line 6471.66: Incorrect fit
+			Line 6717.68: Incorrect fit
+			Line 5173.74: a=-0.24, mu=5173.7, s=0.089, EW= 53.40, rejt=0.990, snr=101.45
+			Line 5186.33: Incorrect fit
+			Line 5192.97: a=-0.27, mu=5193.0, s=0.087, EW= 59.34, rejt=0.990, snr=101.45
+			Line 5194.04: a=-0.03, mu=5194.0, s=0.088, EW=  6.76, rejt=0.990, snr=101.45
+			Line 5201.05: Incorrect fit
+			Line 5201.08: Incorrect fit
+			Line 5210.38: a=-0.28, mu=5210.4, s=0.084, EW= 60.05, rejt=0.990, snr=101.45
+			Line 5384.63: Incorrect fit
+			Line 5389.99: Incorrect fit
+			Line 5449.15: Incorrect fit
+			Line 5453.64: Incorrect fit
+			Line 5648.56: Incorrect fit
+			Line 5662.15: a=-0.04, mu=5662.2, s=0.074, EW=  7.78, rejt=0.990, snr=101.45
+			Line 5673.42: a=-0.01, mu=5673.4, s=0.078, EW=  1.72, rejt=0.990, snr=101.45
+			Line 5673.44: Incorrect fit
+			Line 5679.92: Incorrect fit
+			Line 5689.46: a=-0.03, mu=5689.5, s=0.075, EW=  6.08, rejt=0.990, snr=101.45
+			Line 5880.27: a=-0.00, mu=5880.2, s=-0.440, EW=  0.32, rejt=0.990, snr=101.45
+			Line 6002.63: a=-0.01, mu=6002.6, s=0.050, EW=  0.89, rejt=0.990, snr=101.45
+			Line 6303.76: Incorrect fit
+			Line 6312.24: a=-0.01, mu=6312.2, s=0.055, EW=  1.92, rejt=0.990, snr=101.45
+			Line 6599.10: Incorrect fit
+			Line 5154.07: a=-0.29, mu=5154.1, s=0.076, EW= 55.86, rejt=0.990, snr=101.45
+			Line 5185.90: a=-0.40, mu=5185.9, s=0.092, EW= 92.98, rejt=0.990, snr=101.45
+			Line 5226.54: a=-0.48, mu=5226.5, s=0.093, EW=112.26, rejt=0.990, snr=101.45
+			Line 5206.02: Incorrect fit
+			Line 5208.41: Incorrect fit
+			Line 5214.13: a=-0.04, mu=5214.1, s=0.074, EW=  7.63, rejt=0.990, snr=101.45
+			Line 5272.00: a=-0.06, mu=5272.0, s=0.076, EW= 11.90, rejt=0.990, snr=101.45
+			Line 5275.28: Incorrect fit
+			Line 5275.31: Incorrect fit
+			Line 5275.75: a=-0.01, mu=5275.7, s=0.062, EW=  1.01, rejt=0.990, snr=101.45
+			Line 5275.76: a=-0.16, mu=5275.7, s=0.078, EW= 31.67, rejt=0.990, snr=101.45
+			Line 5275.78: a=-0.24, mu=5275.7, s=0.087, EW= 51.46, rejt=0.990, snr=101.45
+			Line 5287.18: a=-0.03, mu=5287.2, s=0.086, EW=  6.82, rejt=0.990, snr=101.45
+			Line 5296.69: a=-0.32, mu=5296.7, s=0.091, EW= 73.15, rejt=0.990, snr=101.45
+			Line 5297.38: a=-0.30, mu=5297.4, s=0.090, EW= 67.13, rejt=0.990, snr=101.45
+			Line 5298.01: Incorrect fit
+			Line 5298.27: a=-0.04, mu=5298.3, s=0.050, EW=  5.65, rejt=0.990, snr=101.45
+			Line 5345.80: a=-0.40, mu=5345.8, s=0.076, EW= 75.15, rejt=0.990, snr=101.45
+			Line 5345.85: a=-0.41, mu=5345.8, s=0.095, EW= 98.94, rejt=0.990, snr=101.45
+			Line 5348.31: a=-0.34, mu=5348.3, s=0.070, EW= 58.93, rejt=0.990, snr=101.45
+			Line 5386.97: Incorrect fit
+			Line 5409.78: Incorrect fit
+			Line 5442.41: Incorrect fit
+			Line 5694.74: Incorrect fit
+			Line 5694.78: a=-0.06, mu=5694.8, s=0.095, EW= 13.29, rejt=0.990, snr=101.45
+			Line 5694.79: Incorrect fit
+			Line 5702.31: Incorrect fit
+			Line 5712.73: Incorrect fit
+			Line 5712.77: Incorrect fit
+			Line 5781.17: Incorrect fit
+			Line 5781.18: a=-0.03, mu=5781.2, s=0.097, EW=  8.26, rejt=0.990, snr=101.45
+			Line 5781.24: a=-0.04, mu=5781.2, s=0.099, EW=  8.94, rejt=0.990, snr=101.45
+			Line 5783.06: a=-0.08, mu=5783.1, s=0.095, EW= 19.05, rejt=0.990, snr=101.45
+			Line 5784.97: a=-0.10, mu=5785.0, s=0.031, EW=  7.45, rejt=0.990, snr=101.45
+			Line 5787.92: a=-0.13, mu=5787.9, s=0.086, EW= 28.25, rejt=0.990, snr=101.45
+			Line 6330.09: a=-0.04, mu=6330.1, s=0.099, EW= 11.06, rejt=0.990, snr=101.45
+			Line 6882.51: Incorrect fit
+			Line 5004.89: a=-0.01, mu=5004.9, s=0.085, EW=  2.69, rejt=0.990, snr=101.45
+			Line 5117.93: a=-0.06, mu=5117.9, s=0.089, EW= 12.67, rejt=0.990, snr=101.45
+			Line 5255.33: Incorrect fit
+			Line 5255.38: Incorrect fit
+			Line 5377.61: a=-0.12, mu=5377.6, s=0.092, EW= 27.26, rejt=0.990, snr=101.45
+			Line 5413.67: Incorrect fit
+			Line 5505.87: a=-0.15, mu=5505.9, s=0.088, EW= 34.14, rejt=0.990, snr=101.45
+			Line 5537.75: Incorrect fit
+			Line 5151.89: a=-0.36, mu=5151.9, s=0.086, EW= 78.22, rejt=0.990, snr=101.45
+			Line 5151.91: a=-0.36, mu=5151.9, s=0.085, EW= 78.11, rejt=0.990, snr=101.45
+			Line 5228.38: a=-0.16, mu=5228.4, s=0.076, EW= 30.45, rejt=0.990, snr=101.45
+			Line 5250.65: a=-0.22, mu=5250.6, s=0.070, EW= 37.76, rejt=0.990, snr=101.45
+			Line 5522.45: a=-0.13, mu=5522.4, s=0.093, EW= 31.12, rejt=0.990, snr=101.45
+			Line 5528.90: Incorrect fit
+			Line 5529.16: a=-0.01, mu=5529.2, s=0.061, EW=  1.98, rejt=0.990, snr=101.45
+			Line 5539.28: a=-0.04, mu=5539.3, s=0.096, EW=  9.03, rejt=0.990, snr=101.45
+			Line 5543.94: a=-0.23, mu=5543.9, s=0.091, EW= 52.30, rejt=0.990, snr=101.45
+			Line 5543.97: a=-0.22, mu=5543.9, s=0.098, EW= 54.91, rejt=0.990, snr=101.45
+			Line 5546.99: a=-0.08, mu=5547.0, s=0.097, EW= 18.44, rejt=0.990, snr=101.45
+			Line 5549.95: Incorrect fit
+			Line 5633.95: Incorrect fit
+			Line 5634.02: Incorrect fit
+			Line 5636.70: a=-0.04, mu=5636.7, s=0.078, EW=  8.56, rejt=0.990, snr=101.45
+			Line 5638.26: a=-0.27, mu=5638.3, s=0.098, EW= 66.82, rejt=0.990, snr=101.45
+			Line 5638.34: a=-0.27, mu=5638.3, s=0.098, EW= 67.23, rejt=0.990, snr=101.45
+			Line 5641.43: a=-0.21, mu=5641.4, s=0.053, EW= 28.00, rejt=0.990, snr=101.45
+			Line 5641.49: a=-0.15, mu=5641.4, s=0.092, EW= 34.40, rejt=0.990, snr=101.45
+			Line 5649.99: a=-0.11, mu=5650.0, s=0.088, EW= 24.85, rejt=0.990, snr=101.45
+			Line 5650.71: a=-0.10, mu=5650.7, s=0.098, EW= 25.04, rejt=0.990, snr=101.45
+			Line 5651.47: a=-0.05, mu=5651.5, s=0.092, EW= 10.64, rejt=0.990, snr=101.45
+			Line 5652.32: a=-0.07, mu=5652.3, s=0.077, EW= 12.49, rejt=0.990, snr=101.45
+			Line 5662.52: a=-0.33, mu=5662.5, s=0.096, EW= 80.46, rejt=0.990, snr=101.45
+			Line 5662.94: a=-0.24, mu=5662.9, s=0.093, EW= 55.28, rejt=0.990, snr=101.45
+			Line 5667.46: Incorrect fit
+			Line 5667.52: a=-0.17, mu=5667.5, s=0.042, EW= 17.73, rejt=0.990, snr=101.45
+			Line 5679.02: Incorrect fit
+			Line 5679.12: Incorrect fit
+			Line 5691.50: a=-0.13, mu=5691.5, s=0.099, EW= 31.45, rejt=0.990, snr=101.45
+			Line 5717.83: a=-0.20, mu=5717.8, s=0.098, EW= 50.10, rejt=0.990, snr=101.45
+			Line 5731.76: a=-0.19, mu=5731.8, s=0.098, EW= 47.25, rejt=0.990, snr=101.45
+			Line 5775.08: a=-0.20, mu=5775.1, s=0.095, EW= 48.08, rejt=0.990, snr=101.45
+			Line 6085.26: a=-0.08, mu=6085.3, s=0.097, EW= 18.42, rejt=0.990, snr=101.45
+			Line 6271.28: Incorrect fit
+			Line 6591.31: Incorrect fit
+			Line 6625.02: a=-0.02, mu=6625.0, s=0.074, EW=  4.37, rejt=0.990, snr=101.45
+			Line 6625.07: a=-0.02, mu=6625.0, s=0.075, EW=  4.44, rejt=0.990, snr=101.45
+			Line 6627.54: a=-0.07, mu=6627.5, s=0.076, EW= 13.88, rejt=0.990, snr=101.45
+			Line 6633.41: Incorrect fit
+			Line 6646.91: Incorrect fit
+			Line 6646.93: Incorrect fit
+			Line 6745.10: a=-0.02, mu=6745.1, s=0.093, EW=  5.38, rejt=0.990, snr=101.45
+			Line 6745.96: Incorrect fit
+			Line 6746.95: Incorrect fit
+			Line 6783.70: Incorrect fit
+			Line 6786.86: Incorrect fit
+			Line 6793.26: Incorrect fit
+			Line 6793.26: Incorrect fit
+			Line 6796.05: Incorrect fit
+			Line 6796.12: Incorrect fit
+			Line 5234.61: a=-0.48, mu=5234.6, s=0.096, EW=115.98, rejt=0.990, snr=101.45
+			Line 5234.62: a=-0.49, mu=5234.6, s=0.096, EW=117.06, rejt=0.990, snr=101.45
+			Line 5264.80: a=-0.31, mu=5264.8, s=0.081, EW= 62.44, rejt=0.990, snr=101.45
+			Line 5284.07: Incorrect fit
+			Line 5284.10: Incorrect fit
+			Line 5414.07: a=-0.20, mu=5414.1, s=0.078, EW= 39.77, rejt=0.990, snr=101.45
+			Line 5425.25: a=-0.29, mu=5425.3, s=0.094, EW= 67.64, rejt=0.990, snr=101.45
+			Line 5534.81: a=-0.38, mu=5534.8, s=0.099, EW= 93.22, rejt=0.990, snr=101.45
+			Line 5534.84: a=-0.38, mu=5534.8, s=0.099, EW= 93.24, rejt=0.990, snr=101.45
+			Line 5534.89: a=-0.38, mu=5534.8, s=0.099, EW= 93.52, rejt=0.990, snr=101.45
+			Line 5991.37: a=-0.20, mu=5991.4, s=0.099, EW= 49.88, rejt=0.990, snr=101.45
+			Line 6247.56: Incorrect fit
+			Line 6247.58: Incorrect fit
+			Line 6456.38: Incorrect fit
+			Line 5115.39: a=-0.31, mu=5115.4, s=0.099, EW= 76.05, rejt=0.990, snr=101.45
+			Line 5129.37: a=-0.24, mu=5129.4, s=0.080, EW= 47.70, rejt=0.990, snr=101.45
+			Line 5155.13: a=-0.17, mu=5155.1, s=0.085, EW= 36.27, rejt=0.990, snr=101.45
+			Line 5155.76: a=-0.26, mu=5155.8, s=0.076, EW= 50.59, rejt=0.990, snr=101.45
+			Line 5176.56: a=-0.20, mu=5176.6, s=0.087, EW= 44.56, rejt=0.990, snr=101.45
+			Line 5220.29: Incorrect fit
+			Line 5392.33: Incorrect fit
+			Line 5589.36: a=-0.07, mu=5589.4, s=0.094, EW= 16.56, rejt=0.990, snr=101.45
+			Line 5593.73: a=-0.12, mu=5593.7, s=0.096, EW= 28.93, rejt=0.990, snr=101.45
+			Line 5625.32: a=-0.01, mu=5625.3, s=0.079, EW=  2.66, rejt=0.990, snr=101.45
+			Line 5637.12: Incorrect fit
+			Line 5682.20: a=-0.17, mu=5682.2, s=0.090, EW= 37.52, rejt=0.990, snr=101.45
+			Line 5748.35: a=-0.05, mu=5748.4, s=0.070, EW=  9.04, rejt=0.990, snr=101.45
+			Line 5760.83: a=-0.09, mu=5760.8, s=0.098, EW= 23.01, rejt=0.990, snr=101.45
+			Line 5805.22: a=-0.13, mu=5805.2, s=0.086, EW= 27.79, rejt=0.990, snr=101.45
+			Line 5831.40: a=-0.02, mu=5831.4, s=0.001, EW=  0.04, rejt=0.990, snr=101.45
+			Line 6086.28: Incorrect fit
+			Line 6111.07: a=-0.09, mu=6111.1, s=0.099, EW= 21.71, rejt=0.990, snr=101.45
+			Line 6130.14: a=-0.06, mu=6130.1, s=0.089, EW= 12.39, rejt=0.990, snr=101.45
+			Line 6175.37: Incorrect fit
+			Line 6186.71: a=-0.07, mu=6186.7, s=0.099, EW= 18.12, rejt=0.990, snr=101.45
+			Line 6259.60: Incorrect fit
+			Line 6414.58: Incorrect fit
+			Line 6424.85: a=-0.03, mu=6424.9, s=0.062, EW=  5.41, rejt=0.990, snr=101.45
+			Line 5105.54: a=-0.25, mu=5105.5, s=0.090, EW= 55.80, rejt=0.990, snr=101.45
+			Line 5218.20: a=-0.17, mu=5218.2, s=0.098, EW= 41.16, rejt=0.990, snr=101.45
+			Line 5220.07: Incorrect fit
+			Line 5700.24: Incorrect fit
+			Line 6362.34: Incorrect fit
+		Computing vsini and vmac
+		Creating vsini EW file for hd11231_01_harps
+		Creating EW file for hd11231_01_harps_vsini
+			Line 6027.05: Incorrect fit
+			Line 6151.62: a=-0.10, mu=6151.6, s=0.093, EW= 23.86, rejt=0.990, snr=101.45
+			Line 6165.36: a=-0.13, mu=6165.4, s=0.096, EW= 32.36, rejt=0.990, snr=101.45
+			Line 6705.10: Incorrect fit
+			Line 6767.77: Incorrect fit
+		Finished with star hd11231_01_harps
+   wl    excit loggf  ele num 
+-------- ----- ------ --- ----
+5682.633 2.102 -0.706 NaI 11.0
+5688.193 2.104 -1.406 NaI 11.0
+5688.205 2.104 -0.452 NaI 11.0
+6154.226 2.102 -1.547 NaI 11.0
+6160.747 2.104 -1.246 NaI 11.0
+dtype: [('wl', '<f8'), ('excit', '<f8'), ('loggf', '<f8'), ('ele', '<U4'), ('num', '<f8')]
+ions: ele 
+----
+ AlI
+ CaI
+ CrI
+ CuI
+ FeI
+FeII
+ MgI
+ MnI
+ NaI
+ NiI
+ SiI
+ TiI
+TiII
+ ZnI
+
+
+	 Time in seconds: 322.3637
+	 Time in minutes: 5.3727
+	 Time in hours:   0.0895
+
+	*****************************************
+
+	 Thank you for using SPECIES
+
+	*****************************************
+

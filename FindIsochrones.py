@@ -54,7 +54,7 @@ def calc_values(starname, T, err_T, logg, err_logg, met, err_met, photometry,\
         logging.info(props)
 
         model.fit(overwrite=True, basename=starname+'_chains_',\
-                  verbose=False, refit=True, n_live_points=1000)
+                  verbose=False, refit=True, n_live_points=600)
         model.save_hdf(os.path.join(os.path.relpath(PATH_ISO, '.'), '%s_samples.h5' % starname),
                        overwrite=True)
 
@@ -215,30 +215,74 @@ def find_mass_age(starname, T, logg, met, err_T, err_logg, err_met, exception, \
     if not os.path.exists(os.path.join(os.path.relpath(PATH_ISO, '.'), 'plots')):
         os.makedirs(os.path.join(os.path.relpath(PATH_ISO, '.'), 'plots'))
 
-    if exception == 1:
+    ## JB COMMENT OUT
+    ##if exception == 1:
+    ##    photometry_mass = {}
+    ##    mags = ['J', 'H', 'K', 'B', 'V', 'G']#, 'W1', 'W2', 'W3']
+    ##    #mags = ['B', 'V', 'G']#, 'W1', 'W2', 'W3']
+    ##    mags_Av = ['B', 'V', 'Vt', 'Bt']
+    ##    Av = [Av]
+    ##    if is_giant:
+    ##        use_mags = False
+    ##    for m in mags_Av:
+    ##        if m in photometry:
+    ##            if photometry[m][4] > 1.0:
+    ##                use_mags = False
+    ##    if not use_mags:
+    ##        mags = ['J', 'H', 'K', 'G']
+    ##    for m in mags:
+    ##        if m in photometry:
+    ##            #if 'HIPPARCOS' not in photometry[m][3]:
+    ##            c = photometry[m][0]# - photometry[m][4]
+    ##            if photometry[m][1] <= 0.3:
+    ##                photometry_mass[m] = (c, max(photometry[m][1], 0.01))
+    ##                if photometry[m][4] > 0.0 and photometry[m][4] < 1.0:
+    ##                    Av.append(photometry[m][4])
+    ##                elif photometry[m][4] <= 0.0:
+    ##                    Av.append(0.1)
+
+    ##JB REPLACE FROM COPILOT
+    if exception in (1, 2):
+        # ========== JBARNES PATCH START ==========
+        # Clean and map photometry into MIST-supported filters.
+
+        FILTER_MAP = {
+            'J': 'J',
+            'H': 'H',
+            'K': 'Ks',     # MIST requires Ks, not K
+            'B': 'B',
+            'V': 'V',
+            'G': 'G'
+        }
+
+        mags = ['J', 'H', 'K', 'B', 'V', 'G']
         photometry_mass = {}
-        mags = ['J', 'H', 'K', 'B', 'V', 'G']#, 'W1', 'W2', 'W3']
-        #mags = ['B', 'V', 'G']#, 'W1', 'W2', 'W3']
-        mags_Av = ['B', 'V', 'Vt', 'Bt']
-        Av = [Av]
-        if is_giant:
-            use_mags = False
-        for m in mags_Av:
-            if m in photometry:
-                if photometry[m][4] > 1.0:
-                    use_mags = False
-        if not use_mags:
-            mags = ['J', 'H', 'K', 'G']
+
+        Av_list = []
+        err_floor = 0.02 if exception == 2 else 0.01
         for m in mags:
             if m in photometry:
-                #if 'HIPPARCOS' not in photometry[m][3]: 
-                c = photometry[m][0]# - photometry[m][4]
-                if photometry[m][1] <= 0.3:
-                    photometry_mass[m] = (c, max(photometry[m][1], 0.01))
-                    if photometry[m][4] > 0.0 and photometry[m][4] < 1.0:
-                        Av.append(photometry[m][4])
-                    elif photometry[m][4] <= 0.0:
-                        Av.append(0.1)
+                value = photometry[m][0]
+                error = photometry[m][1]
+
+                #error = max(error, 0.01)
+                error = max(photometry[m][1], err_floor)
+                iso_name = FILTER_MAP.get(m, None)
+
+                if iso_name is None:
+                    continue
+
+                photometry_mass[iso_name] = (value, error)
+
+                # Extinction (if available in slot 4)
+                if len(photometry[m]) > 4:
+                    A_vm = photometry[m][4]
+                    if 0.0 < A_vm < 1.0:
+                        Av_list.append(A_vm)
+                    elif A_vm <= 0.0:
+                        Av_list.append(0.1)
+
+
         if 'parallax' in photometry:
             photometry_mass['parallax'] = (photometry['parallax'][0].value, \
                                            photometry['parallax'][1].value)
@@ -261,7 +305,7 @@ def find_mass_age(starname, T, logg, met, err_T, err_logg, err_met, exception, \
                 calc_values(starname, T, err_T, logg, err_logg, met, err_met,
                             photometry_mass, makeplot=make_plot,
                             mass_from_file=mass_from_file, PATH_ISO=PATH_ISO,
-                            is_giant=is_giant, age_limits=age_limits, Av=Av)
+                            is_giant=is_giant, age_limits=age_limits, Av=(Av_list if Av_list else [float(Av)]))
 
         del photometry_mass
 

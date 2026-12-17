@@ -113,6 +113,110 @@ from scipy import interpolate
 from scipy.signal import convolve as scipy_convolve
 import scipy.odr as ODR
 
+
+import io
+
+def _read_linelist_auto(linelist_file):
+    # Peek the file to decide how to read it
+    with open(linelist_file, "r", encoding="utf-8", errors="ignore") as f:
+        lines = [ln.rstrip("\n") for ln in f]
+
+    # First non-empty line
+    first = next((ln for ln in lines if ln.strip()), "")
+
+    # Case 1: commented header present (e.g., '# WL Excit loggf ele num')
+    if first.lstrip().startswith("#"):
+        tbl = ascii.read(
+            linelist_file,
+            format="commented_header",
+            guess=False,
+            encoding="utf-8",
+            fast_reader=False,
+        )
+        return tbl
+
+    # Case 2: no commented header → count columns of first data line
+    ncols = len(first.split())
+
+    if ncols <= 1:
+        # One-column wavelength list
+        tbl = ascii.read(
+            linelist_file,
+            format="basic",
+            guess=False,
+            names=["WL"],
+            encoding="utf-8",
+            fast_reader=False,
+        )
+        return tbl
+
+    # Multi-column linelist without header: assign default names
+    default_names = ["WL", "Excit", "loggf", "ele", "num", "col6", "col7", "col8"]
+    names = default_names[:ncols]
+    tbl = ascii.read(
+        linelist_file,
+        format="basic",
+        guess=False,
+        names=names,
+        encoding="utf-8",
+        fast_reader=False,
+    )
+    return tbl
+
+
+def _locate_header_and_data_rows(path):
+    """
+    Return (header_start, data_start) for a table whose header may or may not
+    be commented and may include an ASCII 'underline' row (e.g., '-----').
+    """
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        raw = [ln.rstrip("\n") for ln in f]
+
+    # First non-empty line is header
+    nn = [i for i, ln in enumerate(raw) if ln.strip()]
+    if not nn:
+        return 0, 1
+    hdr = nn[0]
+
+    # Next non-empty line is candidate for first data row
+    cand = None
+    for j in nn[1:]:
+        cand = j
+        break
+    if cand is None:
+        return hdr, hdr + 1
+
+    # If candidate is an underline of dashes, skip it
+    line = raw[cand].strip()
+    if line and all(ch in "-_+ .:" for ch in line):  # tolerant underline detector
+        # pick next non-empty after underline
+        for j in nn[2:]:
+            return hdr, j
+        return hdr, cand + 1
+
+    return hdr, cand
+
+
+def _to_float_column(col):
+    """
+    Convert a column (possibly strings) to float, dropping non-numeric rows.
+    Returns a numpy array of floats and an index mask of kept rows.
+    """
+    vals = np.array(col, dtype=object)  # keep raw text if any
+    keep = []
+    out = []
+    for i, v in enumerate(vals):
+        try:
+            out.append(float(v))
+            keep.append(True)
+        except Exception:
+            keep.append(False)
+    return np.array(out, dtype=float), np.array(keep, dtype=bool)
+
+
+
+
+
 warnings.simplefilter("ignore")
 plt.style.use(['seaborn-muted'])
 matplotlib.rcParams['mathtext.fontset'] = 'stix'
@@ -660,8 +764,57 @@ def EW_calc(starname, wave, flux, linelist='linelist.dat', snr=100., makeplot=Fa
 
         norders = wave.ndim
 
-        # Select the lines
-        lines = ascii.read('Spectra/%s' % linelist, comment='-')['WL']
+        # Read abundance linelist safely (no guessing)
+
+
+        # --- Robust base linelist reader ---
+
+
+        linelist_file = f"Spectra/{linelist}"
+
+        # Decide the reader based on the first non-empty line
+        with open(linelist_file, "r", encoding="utf-8", errors="ignore") as _f:
+            _first = ""
+            for _ln in _f:
+                if _ln.strip():
+                    _first = _ln.strip()
+                    break
+
+        if _first.startswith("#"):
+            # Abundance linelist (e.g. lines_ab.dat) → commented header
+            tbl = ascii.read(
+                linelist_file,
+                format="commented_header",
+                guess=False,
+                encoding="utf-8",
+                fast_reader=False,
+            )
+        else:
+            # Base linelist or plain-header file → find/skip underline row, then read
+            hdr, dat = _locate_header_and_data_rows(linelist_file)
+            tbl = ascii.read(
+                linelist_file,
+                format="basic",
+                guess=False,
+                header_start=hdr,
+                data_start=dat,
+                encoding="utf-8",
+                fast_reader=False,
+            )
+
+        # Pick the wavelength column (accept WL/wl)
+        wl_candidates = [c for c in tbl.colnames if c.lower() == "wl"]
+        if not wl_candidates:
+            raise KeyError(f"{linelist_file}: No WL column. Columns are: {tbl.colnames}")
+        wl_name = wl_candidates[0]
+
+        # Force numeric wavelengths and drop any stray non-numeric rows
+        lines_float, keep_mask = _to_float_column(tbl[wl_name])
+        if keep_mask.sum() == 0:
+            raise ValueError(f"{linelist_file}: No numeric WL entries after header. First rows?")
+
+        lines = lines_float
+
 
         # Arrays to store the results for each line
         final_eqws = np.zeros(len(lines))
@@ -772,9 +925,30 @@ def EW_calc(starname, wave, flux, linelist='linelist.dat', snr=100., makeplot=Fa
             del dicl, wave_l, flux_l
 
 
-        ascii.write([lines, final_eqws, final_eqws_mean, final_eqws_err1, final_eqws_err2],\
-                    'EW/%s.txt' % starname, format='fixed_width_no_header', delimiter=' ',\
-                    overwrite=True)
+        #JBarnes - comment out ascii.write and us np.savetxt instead
+        #ascii.write([lines, final_eqws, final_eqws_mean, final_eqws_err1, final_eqws_err2],\
+        #            'EW/%s.txt' % starname, format='fixed_width_no_header', delimiter=' ',\
+        #            overwrite=True)
+
+        # Write output with deterministic header so SPECIES can read it reliably.
+        # The header line must NOT begin with '#', and column names must be simple ASCII.
+        header = "WL EW EW_mean EW_err_plus EW_err_minus"
+
+        np.savetxt(
+            f"EW/{starname}.txt",
+            np.column_stack([
+                lines,
+                final_eqws,
+                final_eqws_mean,
+                final_eqws_err1,
+                final_eqws_err2,
+            ]),
+            fmt="%.6f",
+            header=header,
+            comments=""   # prevent automatic "# " prefix
+        )
+
+
 
         if save_line_data:
             fl = open('EW/%s_line_data.pkl' % starname, 'wb')

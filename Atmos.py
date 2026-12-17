@@ -14,6 +14,74 @@ import scipy.odr as ODR
 from uncertainties import unumpy
 import matplotlib.pyplot as plt
 from AtmosInterpol import interpol
+import subprocess
+import shutil
+
+# --- Add this helper near the top-level of Atmos.py (e.g., above class atmos) ---
+def _sanitize_lines_in_in_parfile(par_path: str) -> str:
+    """
+    Ensure the 'lines_in' file referenced by MOOG's parfile starts with a numeric line.
+    If the first non-empty line is non-numeric (e.g., a star label), create a cleaned copy
+    without that header and rewrite the parfile to point to the cleaned file.
+    Returns the path to the (possibly updated) parfile.
+    """
+    import re, os, shutil, tempfile
+    num_re = re.compile(r'^\s*\d')  # line starts with a digit
+    # Read the parfile to find lines_in
+    with open(par_path, 'r') as f:
+        lines = f.readlines()
+    li_idx = None
+    li_path = None
+    for i, l in enumerate(lines):
+        if l.strip().lower().startswith('lines_in'):
+            # lines like: lines_in '/abs/path/to/file'
+            parts = l.split(None, 1)
+            if len(parts) == 2:
+                # extract quoted path or raw path
+                rest = parts[1].strip()
+                if rest[0] in "\"'":
+                    q = rest[0]
+                    li_path = rest.split(q)[1]
+                else:
+                    li_path = rest.split()[0]
+                li_idx = i
+            break
+    if not li_path or not os.path.isfile(li_path):
+        return par_path  # nothing to do
+
+    # Peek the first non-empty line
+    first = ''
+    with open(li_path, 'r') as f:
+        for ln in f:
+            if ln.strip():
+                first = ln.rstrip('\n')
+                break
+
+    # Already numeric? We're good.
+    if num_re.match(first):
+        return par_path
+
+    # Otherwise, write a cleaned copy (drop the first non-empty line only)
+    cleaned = li_path.replace('.txt', '.clean.txt')
+    with open(li_path, 'r') as fin, open(cleaned, 'w') as fout:
+        skipped = False
+        for ln in fin:
+            if not skipped and ln.strip() and not num_re.match(ln):
+                skipped = True
+                continue
+            fout.write(ln)
+
+    # Repoint lines_in to cleaned file
+    new_line = f"lines_in '{cleaned}'\n"
+    if li_idx is not None:
+        lines[li_idx] = new_line
+        with open(par_path, 'w') as f:
+            f.writelines(lines)
+    return par_path
+
+
+
+
 
 @dataclass
 class Tolerance:
@@ -290,14 +358,117 @@ class atmos:
             else:
                 p.value = round(mult(val, range_m, 'floor'), decimals)
 
+
+    import io
+    import re
+
+    def _fix_abfind_parfile(alias,
+                        parfile_path,
+                        moog_linelist_path,
+                        model_path,
+                        outdir="/data/species_output",
+                        wl_min=3000.0,
+                        wl_max=9000.0):
+        """
+        Make the abfind parfile robust for moogpy MOOGSILENT:
+        - enforce headless mode
+        - ensure freeform mode
+        - set standard_out/summary_out to paths that compute_average_abundance() reads
+        - inject an explicit wavelength limits block.
+        """
+        std_out = os.path.join(outdir, f"{alias}_o.test")
+        sum_out = os.path.join(outdir, f"{alias}_out.test")
+
+        with open(parfile_path, "r") as f:
+            lines = f.read().splitlines()
+
+        def _set_or_add(key, lineval):
+            # replace line that starts with key, else append
+            pattern = re.compile(rf"^\s*{re.escape(key)}\b", re.IGNORECASE)
+            for i, ln in enumerate(lines):
+                if pattern.match(ln):
+                    lines[i] = lineval
+                    return
+            lines.append(lineval)
+
+        # Enforce required directives
+        _set_or_add("abfind", "abfind")
+        _set_or_add("terminal", "terminal 'null'")
+        _set_or_add("plot", "plot 0")
+        _set_or_add("freeform", "freeform 1")
+        _set_or_add("atmosphere", "atmosphere 1")
+        _set_or_add("molecules", "molecules 1")
+        _set_or_add("lines", "lines 1")
+        _set_or_add("standard_out", f"standard_out '{std_out}'")
+        _set_or_add("summary_out", f"summary_out '{sum_out}'")
+        _set_or_add("model_in", f"model_in '{model_path}'")
+        _set_or_add("lines_in", f"lines_in '{moog_linelist_path}'")
+
+        # Ensure we have a wavelength window covering our Fe lines
+        # We'll prefer 'obspectrum/limits' because ABFIND ignores synlimits in some builds.
+        # Remove any existing 'obspectrum'/'limits' blocks to avoid duplicates.
+        filtered = []
+        skip_next = False
+        for ln in lines:
+            if skip_next:
+                skip_next = False
+                continue
+            if re.match(r"^\s*obspectrum\b", ln, re.IGNORECASE):
+                skip_next = False  # just drop this line; we'll re-add below
+                continue
+            if re.match(r"^\s*limits\b", ln, re.IGNORECASE):
+                # drop the 'limits' header and the next numeric line if present
+                skip_next = True
+                continue
+            filtered.append(ln)
+        lines = filtered
+        # Inject new limits block near the end (before plot 0 if possible)
+        try:
+            i_plot = max(i for i, ln in enumerate(lines) if re.match(r"^\s*plot\b", ln, re.IGNORECASE))
+        except ValueError:
+            i_plot = len(lines)
+        block = ["obspectrum 1", "limits", f" {wl_min:.1f} {wl_max:.1f}"]
+        lines = lines[:i_plot] + block + lines[i_plot:]
+
+        with open(parfile_path, "w") as f:
+            f.write("\n".join(lines) + "\n")
+
+        return std_out, sum_out
+
     def runMOOG(self, atmos_values, fesun=7.50):
+        """
+        Atmospheric ABFIND runner (Fe I/Fe II iteration), non-interactive.
+        - Writes/updates ./batch.par, then launches MOOGSILENT via `script`.
+        - Captures output to logs/temp_abfind_<alias>.log
+        - Ensures no stdin is passed; MOOG reads batch.par
+        """
         m, T, g, vt = atmos_values
-        interpol(self.starname, T, g, m, vt, self.alias, fesun=fesun)
-        cmd = str("MOOGSILENT > temp.log 2>&1 <<EOF\nMOOGFEB2017/ab_%s.par\n\nEOF" % self.alias)
-        os.system(cmd)
-        ab, ep, dif, rw, nfailed = compute_average_abundance(self.starname,\
-                                                             w=False, alias=self.alias,\
-                                                             mode=self.read_mode)
+        interpol(self.starname, T, g, m, vt, self.alias, fesun=fesun)  # writes ./MOOGFEB2017/ab_<alias>.par and ./atm_models/<alias>.atm
+        os.makedirs("./logs", exist_ok=True)
+        # Ensure MOOG reads our parfile as ./batch.par
+        par_path = os.path.abspath(f"./MOOGFEB2017/ab_{self.alias}.par")
+        shutil.copyfile(par_path, "./batch.par")
+        # Run MOOGSILENT safely (no stdin) and with a dumb terminal
+        env = os.environ.copy()
+        env["TERM"] = "dumb"
+        log_path = f"./logs/temp_abfind_{self.alias}.log"
+
+
+        # NEW: sanitize the lines_in in batch.par so first line of linelist is numeric
+        _sanitize_lines_in_in_parfile("./batch.par")
+
+        with open(log_path, "ab") as logf:
+            subprocess.run(
+                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
+                cwd=os.path.abspath("."),      # SPECIES root
+                stdout=logf,
+                stderr=subprocess.STDOUT,
+                check=False,
+                env=env,
+            )
+        ab, ep, dif, rw, nfailed = compute_average_abundance(
+            self.starname, w=False, alias=self.alias, mode=self.read_mode
+        )
         ab = ab - fesun
         return ab, ep, dif, rw, nfailed
 
@@ -331,6 +502,7 @@ class atmos:
     def objective_function_vec(self, X, met):
         boundaries = self.check_boundaries([met, X[0], X[1], X[2]])
         if boundaries:
+
             ab, ep, dif, rw, nfailed = self.runMOOG([met, X[0], X[1], X[2]])
             ab, ep, dif, rw = self.update_moog([ab, ep, dif, rw], nfailed)
             return ep, rw, ab, ab-dif
@@ -339,6 +511,7 @@ class atmos:
     def objective_function(self, X, met):
         boundaries = self.check_boundaries([met, X[0], X[1], X[2]])
         if boundaries:
+
             ab, ep, dif, rw, nfailed = self.runMOOG([met, X[0], X[1], X[2]])
             ab, ep, dif, rw = self.update_moog([ab, ep, dif, rw], nfailed)
             return 5*((3.5* ep)**2.+(1.3*rw)**2.)+2*(dif)**2.
@@ -351,7 +524,11 @@ class atmos:
         Xe = np.array([0, 0, 0], dtype=float)
         Xc = np.array([0, 0, 0], dtype=float)
 
-        Xm = np.mean(S[:3, 1], axis=0)
+        #JBARNES REPLACEMENT HERE
+        #Xm = np.mean(S[:3, 1], axis=0) # COMMENT OUT
+        Xm = np.mean(np.vstack(S[:3, 1]), axis=0)
+
+
         Xr = 2*Xm - S[3][1]
         met, Xr = self.check_if_hold(np.array([met, Xr[0], Xr[1], Xr[2]]))
         fr = self.objective_function(Xr, met)
@@ -418,9 +595,27 @@ class atmos:
             f2 = self.objective_function(X2, met)
             f3 = self.objective_function(X3, met)
 
-            S = np.array([[f0, X0], [f1, X1], [f2, X2], [f3, X3]])
 
-            S = S[np.argsort(S.T[0])]
+            # JBARNES DELETE
+            #S = np.array([[f0, X0], [f1, X1], [f2, X2], [f3, X3]])
+            #S = S[np.argsort(S.T[0])]
+
+
+            # JBARNES REPLACE -----
+            # S holds pairs [f, X]; f is scalar, X is a 3-vector → use an object array
+            S = np.empty((4, 2), dtype=object)
+            S[0, 0], S[0, 1] = f0, X0
+            S[1, 0], S[1, 1] = f1, X1
+            S[2, 0], S[2, 1] = f2, X2
+            S[3, 0], S[3, 1] = f3, X3
+            # JBARNES END REPLACE -----
+
+
+            # Sort rows by the scalar function value f
+            order = np.argsort(np.array([S[i, 0] for i in range(4)], dtype=float))
+            S = S[order]
+
+
             if np.any(np.isnan(S.T[0].astype(float))):
                 self.write_log('One of the values of S is nan. Stopping the computation.')
                 return S[0][1], met, 2
@@ -431,11 +626,31 @@ class atmos:
                   np.abs(slp2) > self.tol.rw or\
                   np.abs(af1 - af2) > self.tol.dif) and\
                   count_simp < it_simp:
+
+
+                #JBARNES COMMENT OUT
+                #Santes = np.copy(S)
+                #S = self.simplex(S, met)
+                #if Santes == S:
+                #    self.write_log('No change in S from previous value. Stopping cycle')
+                #    break
+
+
+                # JBARNES REPLACE
                 Santes = np.copy(S)
                 S = self.simplex(S, met)
-                if Santes == S:
+
+                same = True
+                for j in range(4):
+                    same = same and (Santes[j, 0] == S[j, 0]) and np.allclose(Santes[j, 1], S[j, 1])
+
+                if same:
                     self.write_log('No change in S from previous value. Stopping cycle')
                     break
+
+
+
+
                 slp1, slp2, af1, af2 = self.objective_function_vec(S[0][1], met)
                 self.new_values([af1, S[0][1][0], S[0][1][1], S[0][1][2]])
                 count_simp += 1
@@ -531,7 +746,23 @@ def compute_average_abundance(starname, w=False, alias='test', mode='linearregre
     rwline = re.compile(r'R.W. correlation')
     abline = re.compile(r'average abundance')
 
-    with open('./output/%s_out.test' % alias, 'r') as filemoog:
+    path = './output/%s_out.test' % alias
+    if not os.path.isfile(path):
+        log_path = './logs/temp_abfind_%s.log' % alias
+        tail = ''
+        if os.path.isfile(log_path):
+            try:
+                with open(log_path, 'r', errors='ignore') as _log:
+                    tail = ''.join(_log.readlines()[-60:])
+            except Exception:
+                pass
+        msg = "Expected MOOG summary_out was not created: '%s'." % path
+        if tail:
+            msg += "\nLast lines of %s:\n%s" % (log_path, tail)
+        raise FileNotFoundError(msg)
+
+    with open(path, 'r') as filemoog:
+#    with open('./output/%s_out.test' % alias, 'r') as filemoog:
         for line in filemoog:
             line = line.strip()
             if failed1.search(line) or failed2.search(line):
@@ -561,6 +792,27 @@ def compute_average_abundance(starname, w=False, alias='test', mode='linearregre
 
     del failed1, failed2, line1, line2, epline, rwline, abline, filemoog
 
+
+
+    # Harden against empty FeI/FeII line blocks
+    if len(abund['lines']['FeI']) == 0 or len(abund['lines']['FeII']) == 0:
+        log_path = './logs/temp_abfind_%s.log' % alias
+        tail = ''
+        if os.path.isfile(log_path):
+            try:
+                with open(log_path, 'r', errors='ignore') as _log:
+                    tail = ''.join(_log.readlines()[-60:])
+            except Exception:
+                pass
+        missing = []
+        if len(abund['lines']['FeI']) == 0: missing.append('Fe I')
+        if len(abund['lines']['FeII']) == 0: missing.append('Fe II')
+        raise RuntimeError(
+            "MOOG parser found no lines for %s (alias=%s)."
+            "\nCheck output file: %s\nTail of %s:\n%s" % (
+            ' / '.join(missing), alias, path, log_path, tail)
+        )
+
     if mode == 'linearregression':
 
         for p in names:
@@ -587,11 +839,25 @@ def compute_average_abundance(starname, w=False, alias='test', mode='linearregre
 
     elif mode == 'odr':
 
-        filename = './EW/%s.txt' % starname
-        filelines = ascii.read(filename, include_names=('col1', 'col2', 'col4', 'col5'))
-        file_wave = filelines['col1']
-        file_ew = filelines['col2']
-        file_e_ew = np.maximum(filelines['col4'], filelines['col5'])
+
+        filename = './EW/' + starname + '.txt'
+
+        # Read EW file with new header names
+        filelines = ascii.read(
+            filename,
+            format='basic',
+            guess=False,
+            encoding='utf-8',
+            fast_reader=False
+        )
+
+        file_wave = filelines['WL']
+        file_ew   = filelines['EW']
+        file_e_ew = np.maximum(
+            filelines['EW_err_plus'],
+            filelines['EW_err_minus']
+        )
+
 
         for p in names:
             ab = np.array([fe.split()[6] for fe in abund['lines'][p]], dtype=float)
@@ -628,11 +894,31 @@ def compute_average_abundance(starname, w=False, alias='test', mode='linearregre
         del filelines, file_wave, file_ew, file_e_ew
 
     if w:
-        filename = './EW/%s.txt' % starname
-        filelines = ascii.read(filename, include_names=('col1', 'col2', 'col3', 'col4', 'col5'))
-        file_wave = filelines['col1']
-        file_ew = filelines['col2']
-        file_e_ew = np.maximum(filelines['col4'], filelines['col5'])
+
+        #filename = './EW/%s.txt' % starname
+        #filelines = ascii.read(filename, include_names=('col1', 'col2', 'col3', 'col4', 'col5'))
+        #file_wave = filelines['col1']
+        #file_ew = filelines['col2']
+        #file_e_ew = np.maximum(filelines['col4'], filelines['col5'])
+
+        filename = './EW/' + starname + '.txt'
+
+        # Read EW file with new header names
+        filelines = ascii.read(
+            filename,
+            format='basic',
+            guess=False,
+            encoding='utf-8',
+            fast_reader=False
+        )
+
+        file_wave = filelines['WL']
+        file_ew   = filelines['EW']
+        file_e_ew = np.maximum(
+            filelines['EW_err_plus'],
+            filelines['EW_err_minus']
+        )
+
 
         for p in names:
             a_list = np.array([list(map(fe.split().__getitem__, [0, 6]))\
@@ -650,10 +936,38 @@ def compute_average_abundance(starname, w=False, alias='test', mode='linearregre
 
         del filename, filelines, file_wave, file_ew, file_e_ew, wave, ab, w
 
-    dif = abund['ab']['FeI'] - abund['ab']['FeII']
-    final_Fe = abund['ab']['FeI']
+    #COMMENT OUT THESE LINES
+    ##dif = abund['ab']['FeI'] - abund['ab']['FeII']
+    ##final_Fe = abund['ab']['FeI']
+    ##
+    ##del abund, names, names_file
+    ##
+    ##return final_Fe, ep, dif, rw, nfailed
 
-    del abund, names, names_file
+    # REPLACE ABOVE COMMENTED OUT LINES WITH THESE LINES TO RETURN STATEMENT
+    final_Fe = abund['ab']['FeI']
+    dif      = abund['ab']['FeI'] - abund['ab']['FeII']
+    # ep and rw already computed as floats when there are Fe I lines
+
+    # --- Harden against arrays/lists/NaNs ---
+
+
+    def _asfloat(x, default=np.nan):
+        try:
+            # Coerce numpy arrays / lists to scalar if needed
+            if isinstance(x, (list, tuple, np.ndarray)):
+                if len(np.atleast_1d(x)) == 0:
+                    return float(default)
+                return float(np.atleast_1d(x).astype(float)[0])
+            return float(x)
+        except Exception:
+            return float(default)
+
+    final_Fe = _asfloat(final_Fe)
+    ep       = _asfloat(ep)
+    dif      = _asfloat(dif)
+    rw       = _asfloat(rw)
+    nfailed  = int(nfailed)
 
     return final_Fe, ep, dif, rw, nfailed
 
@@ -731,6 +1045,7 @@ def calc_params(star, hold, init_vals, debug, log_f=None,\
     if minimization == 'per_parameter':
 
         # First iteration with MOOG.
+
         ab, ep, dif, rw, nfailed = runMOOG(a.starname, a.values, a.alias, a.read_mode)
 
         a.moog_output([ab, ep, dif, rw], nfailed)
@@ -812,6 +1127,7 @@ def calc_params(star, hold, init_vals, debug, log_f=None,\
     elif minimization == 'downhill_simplex':
 
         # First iteration with MOOG.
+
         ab, ep, dif, rw, nfailed = runMOOG(a.starname, a.values, a.alias, a.read_mode)
         ab, ep, dif, rw = a.update_moog([ab, ep, dif, rw], nfailed)
 
@@ -873,6 +1189,7 @@ def Metallicity(atm):
                 atm.new_change()
                 atm.change_metallicity(xmetal_antes)
                 break
+
             ab, ep, dif, rw, nfailed = runMOOG(atm.starname, atm.values,
                                                atm.alias, atm.read_mode)
             atm.moog_output([ab, ep, dif, rw], nfailed)
@@ -1104,15 +1421,51 @@ def Velocity(atm, i):
 #******************************************************************************
 
 
+
+
 def runMOOG(starname, atmos_values, alias='test', read_mode='linearregression', fesun=7.50):
+    # --- inside Atmos.py: def runMOOG(...):
     m, T, g, vt = atmos_values
-    interpol(starname, T, g, m, vt, alias, fesun=fesun)
-    cmd = str("MOOGSILENT > temp.log 2>&1 <<EOF\nMOOGFEB2017/ab_%s.par\n\nEOF" % alias)
-    os.system(cmd)
-    ab, ep, dif, rw, nfailed = compute_average_abundance(starname, w=False,
-                                                         alias=alias, mode=read_mode)
+    interpol(starname, T, g, m, vt, alias, fesun=fesun)  # writes ./atm_models/<alias>.atm
+
+    import os, shutil, subprocess
+    os.makedirs("./output", exist_ok=True)
+    os.makedirs("./logs",   exist_ok=True)
+
+    # Keep the batch.par copy for convenience (optional)
+    src = os.path.abspath(f"./MOOGFEB2017/ab_{alias}.par")
+    dst = os.path.abspath("./batch.par")
+    shutil.copyfile(src, dst)
+
+    # Run from SPECIES root (so 'MOOGFEB2017/Barklem.dat' is found),
+    # but still feed MOOG the ABSOLUTE parfile path via stdin
+    par_path = os.path.abspath(f"./MOOGFEB2017/ab_{alias}.par")
+    log_path = f"./logs/temp_abfind_{alias}.log"
+
+
+
+    # NEW: sanitize batch.par's lines_in
+    _sanitize_lines_in_in_parfile("./batch.par")
+
+    with open(log_path, "ab") as logf:
+        env = os.environ.copy()
+        env["TERM"] = "dumb"
+        subprocess.run(
+            ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
+            cwd=os.path.abspath("."),  # SPECIES root
+            stdout=logf,
+            stderr=subprocess.STDOUT,
+            check=False,
+            env=env,
+        )
+
+    ab, ep, dif, rw, nfailed = compute_average_abundance(
+        starname, w=False, alias=alias, mode=read_mode
+    )
     ab = ab - fesun
     return ab, ep, dif, rw, nfailed
+
+
 
 
 elements = np.array(['H','He','Li','Be','B','C','N','O','F','Ne',
@@ -1138,24 +1491,50 @@ solarabund = np.array([12.00,10.93, 1.05, 1.38, 2.70, 8.43, 7.83, 8.69, 4.56, 7.
                         0.90, 1.75, 0.65,-5.00,-5.00,-5.00,-5.00,-5.00,-5.00, 0.02,
                        -5.00,-0.54,-5.00,-5.00,-5.00])
 
-def runMOOG_ab(starname, T, g, m, vt, use_w=False, alias='test', nions=14,\
-               nameions=['NaI', 'MgI', 'AlI', 'SiI', 'CaI', 'TiI', 'TiII', 'CrI', 'MnI',\
-                         'FeI', 'FeII', 'NiI', 'CuI', 'ZnI']):
+
+def runMOOG_ab(starname, T, g, m, vt, use_w=False, alias='test', nions=14,
+               nameions=['NaI','MgI','AlI','SiI','CaI','TiI','TiII','CrI','MnI',
+                         'FeI','FeII','NiI','CuI','ZnI']):
     use_w = True
     interpol(starname, T, g, m, vt, alias)
-    cmd = 'MOOGSILENT > temp.log 2>&1 << EOF\nMOOGFEB2017/ab_%s.par%sEOF'\
-           % (alias, '\n'*nions)
-    os.system(cmd)
+
+    import os, shutil, subprocess
+    os.makedirs("./output", exist_ok=True)
+    os.makedirs("./logs",   exist_ok=True)
+
+    # Keep the batch.par copy for convenience (optional)
+    src = os.path.abspath(f"./MOOGFEB2017/ab_{alias}.par")
+    dst = os.path.abspath("./batch.par")
+    shutil.copyfile(src, dst)
+
+    # Run from SPECIES root (so 'MOOGFEB2017/Barklem.dat' is found),
+    # but still feed MOOG the ABSOLUTE parfile path via stdin
+    par_path = os.path.abspath(f"./MOOGFEB2017/ab_{alias}.par")
+    log_path = f"./logs/temp_abfind_{alias}.log"
+
+    # NEW: sanitize batch.par's lines_in
+    _sanitize_lines_in_in_parfile("./batch.par")
+
+    with open(log_path, "ab") as logf:
+        subprocess.run(
+            ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
+            input=(par_path + "\n").encode("ascii"),
+            # cwd = None  # run from current (SPECIES root); or explicitly:
+            cwd=os.path.abspath("."),               # <-- this is important
+            stdout=logf,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
 
     abund = {}
     lines = {}
     wave = {}
     ab = {}
     dev = {}
-    
+
     names_file = [n[:n.index('I')]+' '+n[n.index('I'):] for n in nameions]
     element_name = [n[:n.index('I')] for n in nameions]
-    
+
     for n in nameions:
         lines[n] = np.array([])
         wave[n] = np.array([])
@@ -1204,35 +1583,53 @@ def runMOOG_ab(starname, T, g, m, vt, use_w=False, alias='test', nions=14,\
 
     if use_w:
         filename = './EW/' + starname + '.txt'
-        filelines = ascii.read(filename, include_names=('col1', 'col2', 'col4', 'col5'))
-        file_wave = np.array([np.rint(v*100.0)/100.0 for v in filelines['col1']])
-        file_ew = filelines['col2']
-        file_e_ew = np.maximum(filelines['col4'], filelines['col5'])
-        #print(file_wave)
+
+        # Read EW file with the modern header format that EWComputation.py writes
+        filelines = ascii.read(
+            filename,
+            guess=False,
+            encoding='utf-8',
+            fast_reader=False
+        )
+        # Columns: WL, EW, EW_mean, EW_err_plus, EW_err_minus
+        file_wave = np.array(filelines['WL'], dtype=float)
+        file_ew   = np.array(filelines['EW'], dtype=float)
+        file_e_ew = np.maximum(
+            np.array(filelines['EW_err_plus'], dtype=float),
+            np.array(filelines['EW_err_minus'], dtype=float)
+        )
 
         w = {}
         for p in nameions:
-            #print(p)
-            #print(np.std(abund['lines'][p]))
-            #w[p] = np.array([1./file_e_ew[np.argmin(np.abs(abund['wave'][p][i]-file_wave))]\
-            #                 for i in range(len(abund['lines'][p]))])
+            wave_p = np.array(abund['wave'][p], dtype=float)     # wavelengths from MOOG for this ion
+            lines_p = np.array(abund['lines'][p], dtype=float)   # abundances for this ion
 
-            #if sum(w[p]) != 0:
-            #    abund['ab'][p] = round(np.average(abund['lines'][p], weights=w[p]), 3)
-            #    abund['dev'][p] = round(np.sqrt(np.average((abund['lines'][p] - \
-            #                                                np.mean(abund['lines'][p]))**2., \
-            #                                                weights=w[p])), 3)
-            #else:
-            if len(abund['lines'][p]) > 0:
-                m = unumpy.uarray(abund['lines'][p], 0.2*np.ones(abund['lines'][p].size))
-                #abund['ab'][p] = np.mean(abund['lines'][p])
-                #abund['dev'][p] = np.std(abund['lines'][p])
-                #print(np.mean(m))
-                abund['ab'][p] = np.mean(m).n
-                abund['dev'][p] = np.mean(m).s
+            if wave_p.size > 0 and lines_p.size > 0:
+                # For each MOOG line wavelength, find nearest EW line in the file
+                idx = np.array([int(np.argmin(np.abs(file_wave - wv))) for wv in wave_p], dtype=int)
+                errs = file_e_ew[idx].astype(float)
+
+                # Replace invalid/zero errors to avoid division by zero
+                bad = ~np.isfinite(errs) | (errs <= 0)
+                errs[bad] = np.nan
+
+                # Weights ~ 1 / sigma
+                w[p] = np.nan_to_num(1.0 / errs, nan=0.0, posinf=0.0, neginf=0.0)
+
+                if np.sum(w[p]) > 0:
+                    # Weighted mean abundance for this ion
+                    abund['ab'][p]  = float(np.average(lines_p, weights=w[p]))
+                    # Weighted stddev
+                    mu = abund['ab'][p]
+                    abund['dev'][p] = float(np.sqrt(np.average((lines_p - mu)**2, weights=w[p])))
+                else:
+                    # Fallback to unweighted stats
+                    abund['ab'][p]  = float(np.mean(lines_p))
+                    abund['dev'][p] = float(np.std(lines_p))
             else:
-                abund['ab'][p] = np.nan
+                abund['ab'][p]  = np.nan
                 abund['dev'][p] = np.nan
+
 
         del w, filelines, file_wave, file_ew, file_e_ew
 
@@ -1283,7 +1680,9 @@ def plot_output_file(starname):
             if failed1.search(line) or failed2.search(line):
                 nfailed += 1
             for p in range(2):
-                m = re.search(r'Abundance Results for Species (%s\s)\.*' % names_file[p], line)
+                # Accept 'Fe I', 'FeI', and numeric '26.0/26.1'
+                header = r'Abundance Results for Species\s+%s\b.*' % (names_file[p].replace(' ', r'\s*'))
+                m = re.search(header, line)
                 if m:
                     flag = p
 
@@ -1310,11 +1709,18 @@ def plot_output_file(starname):
     ab_FeI_moog = abund['ab']['FeI']
     ab_FeII_moog = abund['ab']['FeII']
 
-    # Read the EW information
-    filelines = ascii.read('EW/%s.txt' % starname, include_names=('col1', 'col2', 'col4', 'col5'))
-    file_wave = filelines['col1']
-    file_ew = filelines['col2']
-    file_e_ew = np.maximum(filelines['col4'], filelines['col5'])
+    # Read EW file with modern header
+    filelines = ascii.read(
+        'EW/%s.txt' % starname,
+        format='basic',
+        guess=False,
+        encoding='utf-8',
+        fast_reader=False
+    )
+    file_wave = filelines['WL']
+    file_ew   = filelines['EW']
+    file_e_ew = np.maximum(filelines['EW_err_plus'], filelines['EW_err_minus'])
+
 
     fig, ax = plt.subplots(3, 1, figsize=(10, 7))
 

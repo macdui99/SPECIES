@@ -1,0 +1,23 @@
+FC = gfortran
+FFLAGS = -O2 -fno-range-check -fallow-argument-mismatch -std=legacy
+
+OBJS = Moogsilent.o \
+       Batom.o Begin.o Binplot.o Binplotprep.o Blankstring.o Blends.o \
+       Calmod.o Cdcalc.o Chabund.o Cog.o Cogplot.o Cogsyn.o Correl.o \
+       Curve.o Damping.o Defcolor.o Discov.o Doflux.o Drawcurs.o \
+       Eqlib.o Estim.o Fakeline.o Factor.o Fluxplot.o Getasci.o \
+       Getcount.o Getnum.o Getsyns.o Gridsyn.o Infile.o Inlines.o \
+       Inmodel.o Invert.o Jexpint.o Linex.o Lineinfo.o Lineabund.o \
+       Linlimit.o Makeplot.o Minimax.o Modelx.o Mol.o Molquery.o \
+       Number.o Obshead.o Obspars.o Oneline.o OpacHelium.o \
+       OpacHydrogen.o Opacit.o Opacmetals.o Opacscat.o Params.o \
+       Partfn.o Partnew.o Plotit.o Plotremember.o Pstuff.o \
+       Putasci.o Quants.o Readobs.o Sunder.o Smooth.o Synpop.o \
+       Synspec.o Synth.o Tablepop.o Taukap.o Total.o Trudamp.o \
+       Ucalc.o Vargauss.o Vmacro.o Voigt.o Wavecalc.o Weedout.o
+
+MOOGSILENT: $(OBJS)
+	$(FC) $(FFLAGS) -o MOOGSILENT $(OBJS)
+
+clean:
+	rm -f *.o *.mod MOOGSILENT

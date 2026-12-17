@@ -1,0 +1,22 @@
+--- batch.par (synth) ---
+synth
+terminal 'null'
+plot 0
+atmosphere 1
+molecules 1
+lines 1
+freeform 1
+trudamp 1
+damping 0
+flux 0
+model_in '/home/jbarnes/Apps/SPECIES/atm_models/hojtqe_v.atm'
+lines_in '/home/jbarnes/Apps/SPECIES/MOOG_linelist/lines.hojtqe_v.txt'
+synlimits
+6164.360 6166.360 0.010
+smoothed_out '/home/jbarnes/Apps/SPECIES/output/hojtqe_s.out'
+smoothed     '/home/jbarnes/Apps/SPECIES/output/hojtqe_s.out'
+standard_out '/home/jbarnes/Apps/SPECIES/output/hojtqe_l.out'
+summary_out  '/home/jbarnes/Apps/SPECIES/output/hojtqe_li.out'
+observed_in /home/jbarnes/Apps/SPECIES/Spectra/hojtqe_1.dat
+abundances 1
+ 26 0.649000

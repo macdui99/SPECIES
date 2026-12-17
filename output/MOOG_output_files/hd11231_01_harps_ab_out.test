@@ -1,0 +1,111 @@
+ALL abundances NOT listed below differ from solar by   0.57 dex
+  5682.63    11.0        2.10     -0.706                       66.7454          
+          Teff =  7915 log g = 4.19                   vt= 1.23 M/H= 0.57        
+
+Abundance Results for Species Si I         (input abundance =   8.080)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5645.610   14.00000   4.930  -2.140    14.00    -5.606     7.871    0.025
+  5701.100   14.00000   4.930  -2.050    14.00    -5.610     7.781   -0.066
+  6125.020   14.00000   5.610  -1.465    14.00    -5.641     7.660   -0.186
+  6721.850   14.00000   5.860  -1.527    20.00    -5.526     8.074    0.227
+average abundance =  7.846     std. deviation =  0.174     #lines =   4
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+wav. correl.:  slope =   2.047D-04  intercept =   6.608  corr. coeff. =   0.584
+
+Abundance Results for Species Ca I         (input abundance =   6.910)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5349.470   20.00000   2.710  -0.310    20.00    -5.427     5.830   -0.730
+  5867.560   20.00000   2.930  -1.570    22.00    -5.426     7.291    0.730
+average abundance =  6.561     std. deviation =  1.033     #lines =   2
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+ No statistics done for wavelength trends
+
+Abundance Results for Species Ti I         (input abundance =   5.520)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5192.970   22.00000   0.020  -0.950    22.00    -5.373     5.439    0.000
+average abundance =  5.439     std. deviation =  0.000     #lines =   1
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+ No statistics done for wavelength trends
+
+Abundance Results for Species Ti II        (input abundance =   5.520)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5154.070   22.10000   1.570  -1.750    22.10    -5.368     4.362    0.223
+  5226.540   22.10000   1.570  -1.260    24.00    -5.338     3.915   -0.223
+average abundance =  4.138     std. deviation =  0.316     #lines =   2
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+ No statistics done for wavelength trends
+
+Abundance Results for Species Cr I         (input abundance =   6.210)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5275.760   24.00000   4.610  -2.612    24.00    -5.342     9.651    3.012
+  5296.690   24.00000   0.980  -1.360    24.00    -5.344     5.831   -0.809
+  5345.800   24.00000   1.000  -0.896    24.00    -5.348     5.382   -1.258
+  5348.310   24.00000   1.000  -1.210    24.00    -5.348     5.696   -0.944
+  5783.060   24.00000   3.320  -0.500    24.00    -5.382     6.638   -0.001
+average abundance =  6.640     std. deviation =  1.746     #lines =   5
+E.P. correlation:  slope =   0.952  intercept =   4.562  corr. coeff. =   0.922
+ No statistics done for R.W. trends
+wav. correl.:  slope =  -9.786D-04  intercept =  11.934  corr. coeff. =  -0.118
+
+Abundance Results for Species Mn I         (input abundance =   6.000)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5117.930   25.00000   3.130  -1.200    25.00    -5.311     6.751   -0.328
+  5505.870   25.00000   2.180  -2.527    26.00    -5.326     7.408    0.328
+average abundance =  7.080     std. deviation =  0.464     #lines =   2
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+ No statistics done for wavelength trends
+
+Abundance Results for Species Fe I         (input abundance =   8.070)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5151.910   26.00000   1.010  -3.322    26.00    -5.297     7.768   -0.933
+  5522.450   26.00000   4.210  -1.550    26.00    -5.327     8.282   -0.420
+  5543.970   26.00000   4.150  -6.058    26.00    -5.329    12.742    4.041
+  5638.260   26.00000   4.220  -0.870    26.00    -5.336     7.605   -1.097
+  5641.490   26.00000   3.640  -3.079    26.00    -5.336     9.405    0.703
+  5650.710   26.00000   5.090  -0.960    26.00    -5.337     8.286   -0.415
+  5652.320   26.00000   4.260  -1.950    26.00    -5.337     8.714    0.012
+  5662.940   26.00000   3.690  -1.975    26.00    -5.338     8.332   -0.370
+  5717.830   26.00000   4.280  -1.130    26.00    -5.342     7.906   -0.795
+  5775.080   26.00000   4.220  -1.298    26.00    -5.347     8.032   -0.670
+  6627.540   26.00000   4.550  -1.680    26.10    -5.405     8.647   -0.055
+average abundance =  8.702     std. deviation =  1.431     #lines =  11
+E.P. correlation:  slope =   0.190  intercept =   7.952  corr. coeff. =   0.139
+ No statistics done for R.W. trends
+wav. correl.:  slope =  -8.072D-05  intercept =   9.161  corr. coeff. =  -0.020
+
+Abundance Results for Species Fe II        (input abundance =   8.070)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5234.620   26.10000   3.220  -2.230    26.10    -5.302     6.048   -2.637
+  5414.070   26.10000   3.220  -3.540    26.10    -5.317     7.351   -1.333
+  5534.810   26.10000  11.040  -3.108    26.10    -5.326    12.150    3.466
+  5534.890   26.10000  10.540  -0.440    26.10    -5.326     9.188    0.503
+average abundance =  8.684     std. deviation =  2.646     #lines =   4
+E.P. correlation:  slope =   0.536  intercept =   4.929  corr. coeff. =   0.887
+ No statistics done for R.W. trends
+ No statistics done for wavelength trends
+
+Abundance Results for Species Ni I         (input abundance =   6.790)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5115.390   28.00000   3.830  -0.110    28.00    -5.262     6.255   -0.686
+  5155.130   28.00000   3.900  -0.650    28.00    -5.265     6.845   -0.096
+  5589.360   28.00000   3.900  -1.140    28.00    -5.300     7.327    0.386
+  5682.200   28.00000   4.110  -0.470    28.00    -5.307     6.802   -0.139
+  5805.220   28.00000   4.170  -0.640    28.00    -5.317     7.013    0.072
+  6130.140   28.00000   4.270  -0.960    28.00    -5.340     7.403    0.462
+average abundance =  6.941     std. deviation =  0.416     #lines =   6
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+wav. correl.:  slope =   8.144D-04  intercept =   2.397  corr. coeff. =   0.763
+
+Abundance Results for Species Cu I         (input abundance =   4.760)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5105.540   29.00000   1.390  -1.542    29.00    -5.246     4.867    0.000
+average abundance =  4.867     std. deviation =  0.000     #lines =   1
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+ No statistics done for wavelength trends

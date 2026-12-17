@@ -1,0 +1,33 @@
+ALL abundances NOT listed below differ from solar by  -0.33 dex
+  5522.45    26.0        4.21     -1.470                       30.2721          
+          Teff =  6190 log g = 4.90                   vt= 1.23 M/H=-0.33        
+
+Abundance Results for Species Fe I         (input abundance =   7.170)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5560.220   26.00000   4.430  -1.100    26.00    -5.330     7.102   -0.065
+  5619.610   26.00000   4.390  -1.490    26.00    -5.335     7.470    0.303
+  5661.350   26.00000   4.280  -1.830    26.00    -5.338     7.721    0.554
+  5806.730   26.00000   4.610  -0.930    26.00    -5.349     7.087   -0.080
+  5881.280   26.00000   4.610  -1.760    26.00    -5.354     7.933    0.766
+  5956.710   26.00000   0.860  -4.560    26.00    -5.360     7.326    0.158
+  5984.830   26.00000   4.730  -0.290    26.00    -5.362     6.527   -0.640
+  6096.670   26.00000   3.980  -1.760    26.00    -5.370     7.366    0.199
+  6270.230   26.00000   2.860  -2.550    26.00    -5.382     7.146   -0.021
+  6297.800   26.00000   2.220  -2.700    26.00    -5.384     6.689   -0.479
+  6518.370   26.00000   2.830  -2.560    26.00    -5.399     7.115   -0.052
+  6609.120   26.00000   2.560  -2.650    26.00    -5.405     6.949   -0.218
+  6750.160   26.00000   2.420  -2.580    26.10    -5.413     6.742   -0.425
+average abundance =  7.167     std. deviation =  0.401     #lines =  13
+E.P. correlation:  slope =   0.090  intercept =   6.857  corr. coeff. =   0.275
+ No statistics done for R.W. trends
+wav. correl.:  slope =  -5.302D-04  intercept =  10.390  corr. coeff. =  -0.512
+
+Abundance Results for Species Fe II        (input abundance =   7.170)
+wavelength         ID      EP   logGF     EWin   logRWin     abund   delavg
+  5197.580   26.10000   3.230  -2.230    26.10    -5.299     6.123   -0.566
+  5284.110   26.10000   2.890  -3.010    26.10    -5.306     6.596   -0.093
+  5991.380   26.10000   3.150  -3.550    26.10    -5.361     7.347    0.659
+average abundance =  6.688     std. deviation =  0.617     #lines =   3
+ No statistics done for E.P. trends
+ No statistics done for R.W. trends
+wav. correl.:  slope =   1.357D-03  intercept =  -0.764  corr. coeff. =   0.957

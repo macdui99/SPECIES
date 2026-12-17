@@ -1,0 +1,12 @@
+
+
+# Install
+
+mamba create -n species38 python=3.8
+
+
+# Startup
+source ~/Apps/miniforge/etc/profile.d/conda.sh
+conda activate species38
+
+Install all the packages with mamba or pip if not available with mamba

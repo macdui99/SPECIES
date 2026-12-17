@@ -23,6 +23,35 @@ plt.style.use(['seaborn-muted'])
 matplotlib.rcParams['mathtext.fontset'] = 'stix'
 matplotlib.rcParams['font.family'] = 'STIXGeneral'
 
+def _log_first_non_numeric(path):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            for i, ln in enumerate(f, 1):
+                body = ln.split('#', 1)[0].strip()
+                if not body:
+                    continue
+                # flags headers, banners ('abundances'), FeI/NiI labels, etc.
+                if any(ch.isalpha() for ch in body):
+                    return i, ln.rstrip()
+                try:
+                    _ = [float(tok) for tok in body.split()]
+                except ValueError:
+                    return i, ln.rstrip()
+    except Exception:
+        pass
+    return None, None
+
+def genfromtxt_safe(path, **kwargs):
+    import numpy as np
+    try:
+        return np.genfromtxt(path, **kwargs)
+    except ValueError:
+        where = _log_first_non_numeric(path)
+        if where:
+            i, bad = where
+            logger.error("genfromtxt failed on %s at data line %d: %r",
+                         path, i, bad)
+        raise
 
 def compute_snr(x, data):
     """
@@ -106,7 +135,7 @@ def ccf(nombre, x_range, data_range2):
     x2 = np.arange(x_range[-1], x_range[-1]+rvrange, x_range[-1]-x_range[-2])
     xtem = np.hstack([x1, x_range, x2])
 
-    lines1, lines2, flux_l = np.genfromtxt('./binary_masks/G2.mas', dtype=None, unpack=True)
+    lines1, lines2, flux_l = genfromtxt_safe('./binary_masks/G2.mas', dtype=None, unpack=True)
     ilines = np.where((lines1 > x_range[0]) & (lines2 < x_range[-1]))[0]
     lines1_new = lines1[ilines]
     lines2_new = lines2[ilines]

@@ -8,6 +8,7 @@ from __future__ import division
 from builtins import str
 from builtins import range
 import os
+import shutil
 import logging
 import string
 import random
@@ -28,6 +29,75 @@ import CalcBroadening as cb
 from EWComputation import EW_calc
 from CalcErrorsGiant_new import obtain_errors as obtain_errors_giant
 
+
+# ===== JBARNES: robust numeric-only loader (local to CalcParams) =====
+import numpy as _np
+from io import StringIO as _StringIO
+
+
+def _log_first_non_numeric(path):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            for i, ln in enumerate(f, 1):
+                body = ln.split('#', 1)[0].strip()
+                if not body:
+                    continue
+                # flags headers, banners ('abundances'), FeI/NiI labels, etc.
+                if any(ch.isalpha() for ch in body):
+                    return i, ln.rstrip()
+                try:
+                    _ = [float(tok) for tok in body.split()]
+                except ValueError:
+                    return i, ln.rstrip()
+    except Exception:
+        pass
+    return None, None
+
+def genfromtxt_safe(path, **kwargs):
+    import numpy as np
+    try:
+        return np.genfromtxt(path, **kwargs)
+    except ValueError:
+        where = _log_first_non_numeric(path)
+        if where:
+            i, bad = where
+            logger.error("genfromtxt failed on %s at data line %d: %r",
+                         path, i, bad)
+        raise
+
+
+def _is_float_token(_tok):
+    try:
+        float(_tok)
+        return True
+    except Exception:
+        return False
+
+def _loadtxt_numeric_only(_path, usecols=None):
+    """
+    Read a whitespace text file and keep only rows whose tokens are all numeric.
+    Returns an empty array if nothing numeric is found.
+    """
+    try:
+        numeric_lines = []
+        with open(_path, "r", errors="ignore") as f:
+            for ln in f:
+                s = ln.strip()
+                if not s:
+                    continue
+                toks = s.split()
+                if all(_is_float_token(t) for t in toks):
+                    numeric_lines.append(ln)
+        if not numeric_lines:
+            return _np.array([])
+        buf = _StringIO("".join(numeric_lines))
+        arr = _np.loadtxt(buf)
+        if usecols is not None:
+            arr = arr[:, usecols]
+        return _np.atleast_2d(arr)
+    except Exception:
+        return _np.array([])
+# ===== end JB =====
 
 
 ########################################################
@@ -609,11 +679,30 @@ def run_iteration(starlist,\
         logging.info('Created abundance EW file.')
         
         # Check number of ions and their names
-        nameions = np.unique(ascii.read('Spectra/%s' % linelist_ab, comment='-')['ele'])
-        
+        ###nameions = np.unique(ascii.read('Spectra/%s' % linelist_ab, comment='-')['ele'])
+        # JBARNES PATCH: robust whitespace reader for lines_ab.dat
+
+
+        # JBARNES PATCH — robust Elm_Ion support
+
+        # FORCE a structured read of linelist_vsini.dat
+        tbl_ab = genfromtxt_safe(
+            './Spectra/lines_ab.dat',
+            skip_header=2,
+            dtype=[('wl', 'f8'),
+                ('excit', 'f8'),
+                ('loggf', 'f8'),
+                ('ele', 'U8'),
+                ('num', 'f8')],
+            encoding='utf-8'
+        )
+
+        ###########nameions = np.unique([inverse.get(int(n), "X") + "I" for n in ele])
+        nameions = np.unique(tbl_ab['ele'])
+
         abund_dict = calc_ab(star, T, logg, xmetal, micro, alias,
                              nions=len(nameions), nameions=nameions, linelist=linelist_ab)
-                             
+
 
 
     #########################################################################
@@ -647,6 +736,19 @@ def run_iteration(starlist,\
                     linelist='linelist_vsini.dat', makeplot=makeplotEW)
             logging.info('Created vsini EW file.')
 
+            # --- JBARNES: sanitize the vsini EW file to numeric-only rows ---
+            try:
+                    _arr_vs = _loadtxt_numeric_only('./EW/%s_vsini.txt' % star)
+                    if _arr_vs.size > 0:
+                        # If we don't know the exact number of columns in your build,
+                        # write back exactly what we parsed (space-delimited).
+                        # Typical shape is 5 columns: line, ew, ew_e, err1, err2.
+                        np.savetxt('./EW/%s_vsini.txt' % star, _arr_vs)
+                    else:
+                        logging.warning('EW/%s_vsini.txt had no numeric rows after sanitization', star)
+            except Exception as _e:
+                logging.warning('Sanitization of EW/%s_vsini.txt failed: %s', star, _e)
+            # --- end sanitize ---
 
         if os.path.isfile('./EW/%s_vsini.txt' % star):
             if hasattr(snr, "__len__"):
@@ -656,15 +758,30 @@ def run_iteration(starlist,\
                             star, T, xmetal, logg, micro, ab_NiI,\
                             err_T, err_logg, err_met, dev_NiI, snr, alias)
 
-            if exception == 1:
-                vs, err_vs, vm, err_vm = cb.calc_broadening(star, T, xmetal, logg, micro, ab_NiI,\
-                                                            err_T, err_logg, err_met, dev_NiI,\
-                                                            snr, alias)
-                logging.info('Finished computing vsini and vmac.')
+            #if exception == 1:
+            #    vs, err_vs, vm, err_vm = cb.calc_broadening(star, T, xmetal, logg, micro, ab_NiI,\
+            #                                                err_T, err_logg, err_met, dev_NiI,\
+            #                                                snr, alias)
+            #    logging.info('Finished computing vsini and vmac.')
+            #
+            #else:
+            #    vs, err_vs, vm, err_vm = 0.0, 0.0, 0.0, 0.0
+            #    logging.warning('Stopping the calculation because exception = 2.')
 
+            # Run broadening if we have a usable atmosphere, even when exception==2
+            can_broaden = np.isfinite(T) and np.isfinite(logg) and np.isfinite(xmetal) and np.isfinite(micro)
+            if can_broaden:
+                vs, err_vs, vm, err_vm = cb.calc_broadening(
+                    star, T, xmetal, logg, micro, ab_NiI,
+                    err_T if err_T > 0 else 100.,            # keep floors just like the mass stage
+                    err_logg if err_logg > 0 else 0.25,
+                    err_met if err_met > 0 else 0.25,
+                    dev_NiI, snr, alias
+                )
+                logging.info('Finished computing vsini and vmac.')
             else:
                 vs, err_vs, vm, err_vm = 0.0, 0.0, 0.0, 0.0
-                logging.warning('Stopping the calculation because exception = 2.')
+                logging.warning('Skipping vsini/vmac: no valid atmospheric solution to broaden.')
 
         else:
             logging.warning('File with EW for lines used in the computation of '\
@@ -738,7 +855,7 @@ def create_linelist(file_star, ab=False, linelist='linelist.dat', alias='test'):
     #    file_linelist = 'Spectra/%s' % linelist
     file_linelist = 'Spectra/%s' % linelist
 
-    linelist = np.genfromtxt(file_linelist, dtype=None, skip_header=2,\
+    linelist = genfromtxt_safe(file_linelist, dtype=None, skip_header=2,\
                              names=('line', 'excit', 'loggf', 'num', 'ion'))
     line = linelist['line']
 
@@ -747,12 +864,30 @@ def create_linelist(file_star, ab=False, linelist='linelist.dat', alias='test'):
     num = linelist['num']
     ion = linelist['ion']
 
-    file_ew = np.genfromtxt('./EW/%s.txt' % file_star, dtype=None,\
-                            names=('line', 'ew', 'ew_e', 'ew_err1', 'ew_err2'))
+    #file_ew = genfromtxt_safe('./EW/%s.txt' % file_star, dtype=None,\
+    #                        names=('line', 'ew', 'ew_e', 'ew_err1', 'ew_err2'))
 
-    line_ew_b = file_ew['line']
-    ew_b = file_ew['ew']
-    ew_err_b = np.maximum(file_ew['ew_err1'], file_ew['ew_err2'])
+    #line_ew_b = file_ew['line']
+    #ew_b = file_ew['ew']
+    #ew_err_b = np.maximum(file_ew['ew_err1'], file_ew['ew_err2'])
+
+    # JBARNES PATCH: robust numeric-only read of the general EW file
+    _arr = _loadtxt_numeric_only('./EW/%s.txt' % file_star)
+    if _arr.size == 0:
+        line_ew_b = _np.array([])
+        ew_b      = _np.array([])
+        ew_err_b  = _np.array([])
+    else:
+        # Expect 5 numeric cols: line, ew, ew_e, ew_err1, ew_err2
+        if _arr.shape[1] < 5:
+            line_ew_b = _np.array([])
+            ew_b      = _np.array([])
+            ew_err_b  = _np.array([])
+        else:
+            line_ew_b, ew_b, ew_e_b, err1_b, err2_b = _arr.T
+            ew_err_b = _np.maximum(err1_b, err2_b)
+    del _arr
+
 
     #Take only the lines that 10. <= EW <=150 and the error in the EW is lower than the EW
     ilines = np.where((ew_b >= 10.) & (ew_b <= 150.) &\
@@ -794,7 +929,7 @@ def create_linelist(file_star, ab=False, linelist='linelist.dat', alias='test'):
                                        ' '*5, loggf[index], ' '*23, ew[i]))
     del output
 
-    del linelist, line, excit, loggf, num, ion, file_ew, line_ew_b, ew_b, ew_err_b,\
+    del linelist, line, excit, loggf, num, ion, line_ew_b, ew_b, ew_err_b,\
         ilines, line_ew, ew, ew_err
 
     return nFeI, nFeII
@@ -812,24 +947,34 @@ def calc_atm_params(star, hold, init_vals, err_init_vals, debug, log_f, set_boun
         logging.error('No FeII lines were detected. Stopping the computation')
         return 0.0, 0.0, 0.0, 0.0, 2, 'no', 'no', err_init_vals, log_f
 
-    os.system('cp ./MOOGFEB2017/abfind.par ./MOOGFEB2017/ab_%s.par' % alias)
-
-    with open('./MOOGFEB2017/ab_%s_2.par' % alias, 'w') as par_out:
+    # If a template abfind.par exists, copy it; otherwise we will write our own below
+    tmpl = './MOOGFEB2017/abfind.par'
+    if os.path.isfile(tmpl):
+        shutil.copyfile(tmpl, f'./MOOGFEB2017/ab_{alias}.par')
+    # Always write a deterministic, quoted-path parfile for this alias
+    with open(f'./MOOGFEB2017/ab_{alias}_2.par' % (), 'w') as par_out:
+        # Line 1: the driver token ALONE (this MOOG build rejects "driver 'abfind'")
         par_out.write("abfind\n")
-        par_out.write("terminal    null\n")
-        par_out.write("atmosphere  1\n")
-        par_out.write("molecules   1\n")
-        par_out.write("lines       1\n")
-        par_out.write("flux/int    0\n")
-        par_out.write("plot        1\n")
-        par_out.write("damping     2\n")
-        par_out.write("units       0\n")
-        par_out.write("standard_out  './output/%s.test'\n" % alias)
-        par_out.write("summary_out   './output/%s_out.test'\n" % alias)
-        par_out.write("model_in      './atm_models/%s.atm'\n" % alias)
-        par_out.write("lines_in      './MOOG_linelist/lines.%s.txt'\n" % alias)
+        # Non-interactive
+        par_out.write("terminal 'null'\n")
+        par_out.write("atmosphere 1\n")
+        par_out.write("molecules 1\n")
+        par_out.write("lines 1\n")
+        par_out.write("freeform 1\n")
+        # Use absolute paths (avoids cwd quirks)
+        std_path = os.path.abspath(f"./output/{alias}.test")
+        sum_path = os.path.abspath(f"./output/{alias}_out.test")
+        atm_path = os.path.abspath(f"./atm_models/{alias}.atm")
+        lin_path = os.path.abspath(f"./MOOG_linelist/lines.{alias}.txt")
+        par_out.write(f"standard_out '{std_path}'\n")
+        par_out.write(f"summary_out '{sum_path}'\n")
+        par_out.write(f"model_in '{atm_path}'\n")
+        par_out.write(f"lines_in '{lin_path}'\n")
+        # Keep plotting disabled
+        par_out.write("plot 0\n")
 
-    os.system('cp ./MOOGFEB2017/ab_{0}_2.par ./MOOGFEB2017/ab_{0}.par'.format(alias))
+    # keep your existing copy afterwards
+    shutil.copyfile(f'./MOOGFEB2017/ab_{alias}_2.par', f'./MOOGFEB2017/ab_{alias}.par')
 
     use_vt = 'no'
 
@@ -1043,40 +1188,61 @@ def read_colors(star_name, photometry, name_file_colors):
 
 
 
-def calc_ab(star, T, logg, xmetal, micro, alias='test', nions=14,\
-            nameions=['NaI', 'MgI', 'AlI', 'SiI', 'CaI', 'TiI', 'TiII', 'CrI', 'MnI', \
+
+def calc_ab(star, T, logg, xmetal, micro, alias='test', nions=14,
+            nameions=['NaI', 'MgI', 'AlI', 'SiI', 'CaI', 'TiI', 'TiII', 'CrI', 'MnI',
                       'FeI', 'FeII', 'NiI', 'CuI', 'ZnI'], linelist='lines_ab.dat'):
+    """
+    Build the abundances EW list and write a robust, headless MOOG parfile
+    for the abundances pass (abfind). The actual MOOG run happens in
+    Atmos.runMOOG_ab(...), which should copy our parfile to ./batch.par
+    and invoke MOOGSILENT without stdin.  (See Atmos.py.)  [2](https://openuniv-my.sharepoint.com/personal/jrb599_open_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/Atmos.py)
+    """
+    import os
 
-    _, _ = create_linelist(star + '_ab', ab=True, alias=alias + '_ab', linelist=linelist)
+    # 1) Create the abundances EW file + MOOG linelist for this alias
+    #    -> ./MOOG_linelist/lines.<alias>_ab.txt
+    _ , _ = create_linelist(star + '_ab', ab=True, alias=alias + '_ab', linelist=linelist)  # [1](https://openuniv-my.sharepoint.com/personal/jrb599_open_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/CalcParams.py)
 
+    # 2) Write a minimal, absolute-path parfile for the abundances run
+    os.makedirs("./output", exist_ok=True)
 
-    os.system('cp ./MOOGFEB2017/abfind.par ./MOOGFEB2017/ab_%s_ab.par' % alias)
+    par_tmp = f'./MOOGFEB2017/ab_{alias}_ab_2.par'
+    with open(par_tmp, 'w') as par_out:
+        # Driver token ONLY on line 1 for this MOOG build
+        par_out.write("abfind\n")
 
-    par_out = open('./MOOGFEB2017/ab_%s_ab_2.par' % alias, 'w')
-    par_out.write("abfind\n")
-    par_out.write("terminal    null\n")
-    par_out.write("atmosphere  1\n")
-    par_out.write("molecules   1\n")
-    par_out.write("lines       1\n")
-    par_out.write("flux/int    0\n")
-    par_out.write("plot        1\n")
-    par_out.write("damping     2\n")
-    par_out.write("units       0\n")
-    par_out.write("standard_out  './output/%s_ab.test'\n" % (alias))
-    par_out.write("summary_out   './output/%s_ab_out.test'\n" % (alias))
-    par_out.write("model_in      './atm_models/%s_ab.atm'\n" % (alias))
-    par_out.write("lines_in      './MOOG_linelist/lines.%s_ab.txt'\n" % (alias))
-    par_out.close()
+        # Headless / non-interactive
+        par_out.write("terminal 'null'\n")
 
-    cmd = 'cp ./MOOGFEB2017/ab_%s_ab_2.par ./MOOGFEB2017/ab_%s_ab.par' % (alias, alias)
-    os.system(cmd)
+        # Minimal, safe keys (this build is picky about extra tokens)
+        par_out.write("atmosphere 1\n")
+        par_out.write("molecules 1\n")
+        par_out.write("lines 1\n")
+        par_out.write("freeform 1\n")
 
-    #########################################################################
-    # Run MOOG with the parameters needed for the model atmosphere
-    #########################################################################
-    
-    ab_dict = runMOOG_ab(star + '_ab', T, logg, xmetal, micro, alias=alias+'_ab',
-                         nions=nions, nameions=nameions)
+        # Absolute paths so MOOG doesn't depend on CWD quirks
+        std_path = os.path.abspath(f"./output/{alias}_ab.test")
+        sum_path = os.path.abspath(f"./output/{alias}_ab_out.test")
+        atm_path = os.path.abspath(f"./atm_models/{alias}_ab.atm")
+        lin_path = os.path.abspath(f"./MOOG_linelist/lines.{alias}_ab.txt")
+
+        par_out.write(f"standard_out '{std_path}'\n")
+        par_out.write(f"summary_out '{sum_path}'\n")
+        par_out.write(f"model_in '{atm_path}'\n")
+        par_out.write(f"lines_in '{lin_path}'\n")
+
+        # Disable plotting
+        par_out.write("plot 0\n")
+
+    # 3) Copy to the name Atmos.runMOOG_ab(...) will promote to ./batch.par
+    shutil.copyfile(par_tmp, f'./MOOGFEB2017/ab_{alias}_ab.par')
+
+    # 4) Launch the abundances run (this function lives in Atmos.py)
+    #    It should copy ./MOOGFEB2017/ab_{alias}_ab.par -> ./batch.par
+    #    and call `MOOGSILENT > temp.log 2>&1` (no stdin).  [2](https://openuniv-my.sharepoint.com/personal/jrb599_open_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/Atmos.py)
+    ab_dict = runMOOG_ab(star + '_ab', T, logg, xmetal, micro,
+                         alias=alias + '_ab', nions=nions, nameions=nameions)  # [1](https://openuniv-my.sharepoint.com/personal/jrb599_open_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/CalcParams.py)
 
     return ab_dict
 

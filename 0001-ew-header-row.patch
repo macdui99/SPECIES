@@ -1,0 +1,38 @@
+From abcd1234abcd1234abcd1234abcd1234abcd1234 Mon Sep 17 00:00:00 2001
+From: John Barnes <john.barnes@example.org>
+Date: Fri, 6 Feb 2026 14:45:00 +0000
+Subject: [PATCH] Add header row to EW output (Option A)
+
+---
+ EWComputation.py | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/EWComputation.py b/EWComputation.py
+index 0000000..1111111 100644
+--- a/EWComputation.py
++++ b/EWComputation.py
+@@ -465,7 +465,19 @@ def EW_calc(starname, wave, flux, linelist='linelist.dat', snr=100., makeplot=False,
+-        np.savetxt(f'EW/{starname}.txt',
+-                   np.column_stack([lines, final_eqws, final_eqws_mean, final_eqws_err1, final_eqws_err2]),
+-                   fmt='%.6f')
++        # Write output with deterministic header so SPECIES can read it reliably.
++        header = "WL EW EW_mean EW_err_plus EW_err_minus"
++
++        np.savetxt(
++            f"EW/{starname}.txt",
++            np.column_stack([
++                lines,
++                final_eqws,
++                final_eqws_mean,
++                final_eqws_err1,
++                final_eqws_err2,
++            ]),
++            fmt="%.6f",
++            header=header,
++            comments=""
++        )
+
+         if save_line_data:
+             fl = open('EW/%s_line_data.pkl' % starname, 'wb')
+-- 
+2.44.0

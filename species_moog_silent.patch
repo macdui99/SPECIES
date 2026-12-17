@@ -1,0 +1,274 @@
+diff --git a/Atmos.py b/Atmos.py
+--- a/Atmos.py
++++ b/Atmos.py
+@@ -1,16 +1,18 @@
+ from __future__ import division
+ from builtins import range
+ import os
+ import math
+ import re
+ from dataclasses import dataclass
+ from past.utils import old_div
+ import numpy as np
+ from astropy.stats import sigma_clip
+ from astropy.io import ascii
+ from scipy.stats import sigmaclip, linregress
+ import scipy.odr as ODR
+ #from interpol_function import interpol
+ from uncertainties import unumpy
+ import matplotlib.pyplot as plt
+ from AtmosInterpol import interpol
++import subprocess
++import shutil
+
+@@
+ class atmos:
+@@
+-    def runMOOG(self, atmos_values, fesun=7.50):
+-        m, T, g, vt = atmos_values
+-        interpol(self.starname, T, g, m, vt, self.alias, fesun=fesun)
+-        cmd = str("MOOGSILENT > temp.log 2>&1 <<EOF\nMOOGFEB2017/ab_%s.par\n\nEOF" % self.alias)
+-        os.system(cmd)
+-        ab, ep, dif, rw, nfailed = compute_average_abundance(self.starname,\
+-                w=False, alias=self.alias,\
+-                mode=self.read_mode)
+-        ab = ab - fesun
+-        return ab, ep, dif, rw, nfailed
++    def runMOOG(self, atmos_values, fesun=7.50):
++        """
++        Atmospheric ABFIND runner (Fe I/Fe II iteration), non-interactive.
++        - Writes/updates ./batch.par, then launches MOOGSILENT via `script`.
++        - Captures output to logs/temp_abfind_<alias>.log
++        - Ensures no stdin is passed; MOOG reads batch.par
++        """
++        m, T, g, vt = atmos_values
++        interpol(self.starname, T, g, m, vt, self.alias, fesun=fesun)  # writes ./MOOGFEB2017/ab_<alias>.par and ./atm_models/<alias>.atm
++        os.makedirs("./logs", exist_ok=True)
++        # Ensure MOOG reads our parfile as ./batch.par
++        par_path = os.path.abspath(f"./MOOGFEB2017/ab_{self.alias}.par")
++        shutil.copyfile(par_path, "./batch.par")
++        # Run MOOGSILENT safely (no stdin) and with a dumb terminal
++        env = os.environ.copy()
++        env["TERM"] = "dumb"
++        log_path = f"./logs/temp_abfind_{self.alias}.log"
++        with open(log_path, "ab") as logf:
++            subprocess.run(
++                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
++                cwd=os.path.abspath("."),      # SPECIES root
++                stdout=logf,
++                stderr=subprocess.STDOUT,
++                check=False,
++                env=env,
++            )
++        ab, ep, dif, rw, nfailed = compute_average_abundance(
++            self.starname, w=False, alias=self.alias, mode=self.read_mode
++        )
++        ab = ab - fesun
++        return ab, ep, dif, rw, nfailed
+
+@@
+ def runMOOG(starname, atmos_values, alias='test', read_mode='linearregression', fesun=7.50):
+@@
+-    with open(log_path, "ab") as logf:
+-        subprocess.run(
+-            ["MOOGSILENT"],
+-            input=(par_path + "\n").encode("ascii"),
+-            # cwd = None # run from current (SPECIES root); or explicitly:
+-            cwd=os.path.abspath("."), # <-- this is important
+-            stdout=logf,
+-            stderr=subprocess.STDOUT,
+-            check=False,
+-        )
++    with open(log_path, "ab") as logf:
++        env = os.environ.copy()
++        env["TERM"] = "dumb"
++        subprocess.run(
++            ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
++            cwd=os.path.abspath("."),  # SPECIES root
++            stdout=logf,
++            stderr=subprocess.STDOUT,
++            check=False,
++            env=env,
++        )
+
+diff --git a/CalcParams.py b/CalcParams.py
+--- a/CalcParams.py
++++ b/CalcParams.py
+@@ -1,14 +1,17 @@
+ """ 
+ Last modified in: 07/11/2019 
+ """
+ from __future__ import print_function
+ from __future__ import division
+ from builtins import str
+ from builtins import range
+ import os
++import shutil
+ import logging
+ import string
+ import random
+ import sys
+ from past.utils import old_div
+ import numpy as _np
+ from astropy.io import ascii, fits
+@@
+ def calc_atm_params(star, hold, init_vals, debug, log_f=None,\
+@@
+-    os.system('cp ./MOOGFEB2017/abfind.par ./MOOGFEB2017/ab_%s.par' % alias)
+-    with open('./MOOGFEB2017/ab_%s_2.par' % alias, 'w') as par_out:
++    # If a template abfind.par exists, copy it; otherwise we will write our own below
++    tmpl = './MOOGFEB2017/abfind.par'
++    if os.path.isfile(tmpl):
++        shutil.copyfile(tmpl, f'./MOOGFEB2017/ab_{alias}.par')
++    # Always write a deterministic, quoted-path parfile for this alias
++    with open(f'./MOOGFEB2017/ab_{alias}_2.par' % (), 'w') as par_out:
+         # Line 1: the driver token ALONE (this MOOG build rejects "driver 'abfind'")
+         par_out.write("abfind\n")
+         # Non-interactive
+         par_out.write("terminal 'null'\n")
+         par_out.write("atmosphere 1\n")
+         par_out.write("molecules 1\n")
+         par_out.write("lines 1\n")
+         par_out.write("freeform 1\n")
+         # Use absolute paths (avoids cwd quirks)
+-        std_path = os.path.abspath(f"./output/{alias}.test")
+-        sum_path = os.path.abspath(f"./output/{alias}_out.test")
+-        atm_path = os.path.abspath(f"./atm_models/{alias}.atm")
+-        lin_path = os.path.abspath(f"./MOOG_linelist/lines.{alias}.txt")
+-        par_out.write(f"standard_out {std_path}\n")
+-        par_out.write(f"summary_out {sum_path}\n")
+-        par_out.write(f"model_in {atm_path}\n")
+-        par_out.write(f"lines_in {lin_path}\n")
++        std_path = os.path.abspath(f"./output/{alias}.test")
++        sum_path = os.path.abspath(f"./output/{alias}_out.test")
++        atm_path = os.path.abspath(f"./atm_models/{alias}.atm")
++        lin_path = os.path.abspath(f"./MOOG_linelist/lines.{alias}.txt")
++        par_out.write(f"standard_out '{std_path}'\n")
++        par_out.write(f"summary_out '{sum_path}'\n")
++        par_out.write(f"model_in '{atm_path}'\n")
++        par_out.write(f"lines_in '{lin_path}'\n")
+         # Keep plotting disabled
+         par_out.write("plot 0\n")
+-    os.system('cp ./MOOGFEB2017/ab_%s_2.par ./MOOGFEB2017/ab_%s.par' % (alias, alias))
++    shutil.copyfile(f'./MOOGFEB2017/ab_{alias}_2.par', f'./MOOGFEB2017/ab_{alias}.par')
+
+@@
+ def calc_ab(star, T, logg, xmetal, micro, alias='test', nions=14, 
+@@
+-    os.system(f"cp {par_tmp} ./MOOGFEB2017/ab_{alias}_ab.par")
++    shutil.copyfile(par_tmp, f'./MOOGFEB2017/ab_{alias}_ab.par')
+
+diff --git a/CalcBroadening.py b/CalcBroadening.py
+--- a/CalcBroadening.py
++++ b/CalcBroadening.py
+@@ -660,10 +660,14 @@ class Driver:
+         with open(log_path, "ab") as logf:
+-            subprocess.run(
+-                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
+-                cwd=moog_cwd,
+-                stdout=logf,
+-                stderr=subprocess.STDOUT,
+-                check=False,
+-            )
++            env = os.environ.copy()
++            env["TERM"] = "dumb"
++            subprocess.run(
++                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
++                cwd=moog_cwd,
++                stdout=logf,
++                stderr=subprocess.STDOUT,
++                check=False,
++                env=env,
++            )
+@@
+         with open(log_path, "ab") as logf:
+-            subprocess.run(
+-                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
+-                cwd=moog_cwd,
+-                stdout=logf,
+-                stderr=subprocess.STDOUT,
+-                check=False,
+-            )
+@@
+         with open(log_path, "ab") as logf:
+-            subprocess.run(
+-                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
+-                cwd=moog_cwd,
+-                stdout=logf,
+-                stderr=subprocess.STDOUT,
+-                check=False,
+-            )
++            env = os.environ.copy()
++            env["TERM"] = "dumb"
++            subprocess.run(
++                ["script", "-q", "/dev/null", "--command=MOOGSILENT"],
++                cwd=moog_cwd,
++                stdout=logf,
++                stderr=subprocess.STDOUT,
++                check=False,
++                env=env,
++            )
+
+diff --git a/tools/strip_moog_tty.sh b/tools/strip_moog_tty.sh
+new file mode 100755
+--- /dev/null
++++ b/tools/strip_moog_tty.sh
+@@ -0,0 +1,104 @@
++#!/usr/bin/env bash
++# Strip (comment out) hard-coded ANSI/TTY cursor-control output in MOOG sources.
++# Usage:
++#   bash tools/strip_moog_tty.sh /path/to/moog17scat/src
++# Then rebuild MOOG with:  make clean && make FFLAGS="-O2 -cpp -DNO_TTY"
++set -euo pipefail
++
++if [[ $# -ne 1 ]]; then
++  echo "Usage: $0 /path/to/moog_source_dir" >&2
++  exit 2
++fi
++SRC="$1"
++if [[ ! -d "$SRC" ]]; then
++  echo "Not a directory: $SRC" >&2
++  exit 2
++fi
++
++# Fixed-form Fortran comments with 'c' in column 1.
++comment() {
++  local file="$1"
++  local pattern="$2"
++  local tmp="$(mktemp)"
++  # Prepend 'c' in col 1 for lines matching PATTERN and not already commented.
++  awk -v pat="$pattern" '
++    $0 ~ pat && $0 !~ /^[cC]/ { print "c" $0; next } { print $0 }
++  ' "$file" > "$tmp"
++  mv "$tmp" "$file"
++}
++
++mapfile -t files < <(grep -RIlE "char\(27\)|\[\[[0-9;]*[A-Za-z]|clearsc|clearline|cursor|moveto" "$SRC" || true)
++
++if [[ ${#files[@]} -eq 0 ]]; then
++  echo "No candidate files with TTY/ANSI output found under $SRC"
++  exit 0
++fi
++
++echo "Patching ${#files[@]} MOOG source files to disable TTY/ANSI output..."
++for f in "${files[@]}"; do
++  # Disable common cursor-control calls and raw ESC writes
++  comment "$f" "char\\(27\\)"
++  comment "$f" "\\[\\[[0-9;]*[A-Za-z]"
++  comment "$f" "[Cc][Ll][Ee][Aa][Rr][Ss]?[Cc]?"
++  comment "$f" "[Mm][Oo][Vv][Ee][Tt][Oo]"
++  comment "$f" "[Cc][Uu][Rr][Ss][Oo][Rr]"
++  comment "$f" "[Cc][Ll][Ee][Aa][Rr][Ll][Ii][Nn][Ee]"
++done
++
++cat <<EOF
++Done.
++Now rebuild MOOG with preprocessing and NO_TTY enabled, for example:
++
++  cd "$SRC"
++  make clean
++  make FFLAGS="-O2 -cpp -DNO_TTY"
++
++Then in SPECIES, keep launching MOOG with:
++  script -q /dev/null --command=MOOGSILENT
++EOF

@@ -1,0 +1,73 @@
+sh: 1: \rm: not found
+ [1;1H*******************************************************************************
+ [2;1H                         MOOG LTE VERSION (FEB 2017)                           
+ [3;1H
+ [K
+ [3;1H
+MOOG PARAMETERS; here is the filename: batch.par                                [5;1H
+ [K
+ [2;1H                      MOOG IS CONTROLLED BY DRIVER abfind 
+ [3;1H*******************************************************************************
+ [3;1H
+ [K
+ [3;1H
+STANDARD OUTPUT; here is the filename: /home/jbarnes/Apps/SPECIES/output/oitkaj [5;1H
+ [K
+ [5;1H
+ [K
+ [5;1H
+SUMMARY ABUNDANCE OUTPUT; here is the filename: /home/jbarnes/Apps/SPECIES/outp [7;1H
+ [K
+ [9;1H
+ [K
+ [9;1H
+THE MODEL ATMOSPHERE; here is the filename: /home/jbarnes/Apps/SPECIES/atm_mode [11;1H
+ [K
+ [11;1H
+ [K
+ [11;1H
+THE LINE LIST; here is the filename: /home/jbarnes/Apps/SPECIES/MOOG_linelist/l [13;1H
+ [K
+ trim wavelength range   -1.0000000000000000        1.0000000000000000     
+           0  lines read
+ [4;1H                                                                               
+ [4;1H
+ [K
+ [5;1H
+ [K
+ [6;1H
+ [K
+ [7;1H
+ [K
+ [8;1H
+ [K
+ [9;1H
+ [K
+ [10;1H
+ [K
+ [11;1H
+ [K
+ [12;1H
+ [K
+ [13;1H
+ [K
+ [14;1H
+ [K
+ [15;1H
+ [K
+ [16;1H
+ [K
+ [17;1H
+ [K
+ [18;1H
+ [K
+ [19;1H
+ [K
+ [20;1H
+ [K
+ [21;1H
+ [K
+ [22;1H
+ [K
+ [4;1H
+ [5;1H<<<<<<<<<<<<<<<<<<<<<<          MOOG HAS ENDED!          >>>>>>>>>>>>>>>>>>>>>>

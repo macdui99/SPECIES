@@ -59,11 +59,23 @@ def compute_average_abundance(starname, w=False, alias='test'):
 
     vals_moog = [abund['ab']['FeI'], abund['ab']['FeII'], ep, rw]
     
+
     filename = './EW/' + starname + '.txt'
-    filelines = ascii.read(filename, include_names = ('col1', 'col3', 'col4', 'col5'))
-    file_wave = filelines['col1']
-    file_ew = filelines['col3']
-    file_e_ew = np.maximum(filelines['col4'], filelines['col5'])
+
+    # Read EW table using the new header names
+    filelines = ascii.read(
+        filename,
+        format='basic',      # whitespace-delimited
+        guess=False,
+        encoding='utf-8',
+        fast_reader=False
+    )
+
+    # Updated column names
+    file_wave = filelines['WL']
+    file_ew   = filelines['EW']
+    file_e_ew = np.maximum(filelines['EW_err_plus'], filelines['EW_err_minus'])
+
     
     for p in names:
         ab = np.array([float(fe.split()[6]) for fe in abund['lines'][p]])

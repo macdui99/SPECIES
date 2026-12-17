@@ -7,11 +7,71 @@ import glob
 import subprocess
 from past.utils import old_div
 from astropy.io import fits
+#####from CalcBroadening import _loadtxt_numeric_only  # re-use JBARNES loader - not needed now as function inserted locally below
 import numpy as np
 from PyAstronomy import pyasl
 from scipy import interpolate
 from scipy.io.idl import readsav
 from Ccf import restframe
+
+from io import StringIO
+
+def _log_first_non_numeric(path):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            for i, ln in enumerate(f, 1):
+                body = ln.split('#', 1)[0].strip()
+                if not body:
+                    continue
+                # flags headers, banners ('abundances'), FeI/NiI labels, etc.
+                if any(ch.isalpha() for ch in body):
+                    return i, ln.rstrip()
+                try:
+                    _ = [float(tok) for tok in body.split()]
+                except ValueError:
+                    return i, ln.rstrip()
+    except Exception:
+        pass
+    return None, None
+
+def genfromtxt_safe(path, **kwargs):
+    import numpy as np
+    try:
+        return np.genfromtxt(path, **kwargs)
+    except ValueError:
+        where = _log_first_non_numeric(path)
+        if where:
+            i, bad = where
+            logger.error("genfromtxt failed on %s at data line %d: %r",
+                         path, i, bad)
+        raise
+
+
+def _is_float_token(tok):
+    try:
+        float(tok)
+        return True
+    except Exception:
+        return False
+
+def _loadtxt_numeric_only(path, **kwargs):
+    """Return only rows whose tokens are all numeric; ignore headers like 'abundances'."""
+    try:
+        numeric_lines = []
+        with open(path, 'r', errors='ignore') as f:
+            for ln in f:
+                s = ln.strip()
+                if not s:
+                    continue
+                toks = s.split()
+                if all(_is_float_token(t) for t in toks):
+                    numeric_lines.append(ln)
+        if not numeric_lines:
+            return np.array([])
+        buf = StringIO(''.join(numeric_lines))
+        return np.loadtxt(buf, **kwargs)
+    except Exception:
+        return np.array([])
 
 
 def compute_snr(x, data):
@@ -130,7 +190,7 @@ def other_instrument(starname, do_restframe=True, new_res=False, make_1d=False):
 
     if 'SNR' in header0.keys():
         snr = header0['SNR']
-    
+
     # Assuming there is only one header in the data
     if 'CRPIX1' in header0.keys() and 'CDELT1' in header0.keys() and 'CRVAL1' in header0.keys():
         wave, flux = pyasl.read1dFitsSpec('%s.fits' % starname)
@@ -269,7 +329,13 @@ def harps(starname, do_restframe=True, new_res=False, make_1d=False):
     else:
         header0 = None
 
-        wave, flux = np.loadtxt('%s.dat' % starname).T
+        #wave, flux = np.loadtxt('%s.dat' % starname).T             #OLD fragile
+
+        arr = _loadtxt_numeric_only(f'{starname}.dat')               # NEW (header-tolerant)
+        if arr.size == 0:
+            raise ValueError(f"No numeric data found in {starname}.dat")
+        wave, flux = arr[:, 0], arr[:, 1]
+
         isort = np.argsort(wave)
         wave = wave[isort]
         flux = flux[isort]
@@ -814,7 +880,7 @@ def hires(starname, do_restframe=True, new_res=False, make_1d=False):
         print('\t\tNo .tbl files for this star.')
 
     for j, archivo in enumerate(files):
-        tabla = np.genfromtxt(archivo, dtype=None, skip_header=1,\
+        tabla = genfromtxt_safe(archivo, dtype=None, skip_header=1,\
                               usecols=(4, 5, 8), names=('wave', 'flux', 'sn'))
         x = tabla['wave']
         flux = tabla['flux']

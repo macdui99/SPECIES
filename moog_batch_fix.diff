@@ -1,0 +1,218 @@
+*** CalcBroadening.py.orig    2026-02-07 16:30:00
+--- CalcBroadening.py    2026-02-07 17:45:00
+***************
+*** 1,14 ****
+  from __future__ import division
+  from builtins import map
+  from builtins import str
+  from builtins import range
+  import os
+  import re
+  import pickle
+  import logging
+  import numpy as np
+  import matplotlib
+  import matplotlib.pyplot as plt
+  from past.utils import old_div
+  from scipy.optimize import curve_fit
+  from scipy.interpolate import UnivariateSpline
+  from PyAstronomy import pyasl
+  from astropy.io import fits, ascii
+  #from .interpol_function import interpol
+  from AtmosInterpol import interpol
+  from uncertainties import unumpy, ufloat, umath
+  from io import StringIO # JBARNES
+  plt.style.use(['seaborn-muted'])
+  matplotlib.rcParams['mathtext.fontset'] = 'stix'
+  matplotlib.rcParams['font.family'] = 'STIXGeneral'
+  import subprocess
+- import logging, os
++ import logging, os, shutil
+  logging.error("JBARNES SENTRY: using CalcBroadening from %s (pid=%s)", __file__, os.getpid())
+***************
+*** 455,460 ****
+      def create_batch(self):
+          with open('./MOOGFEB2017/%s_synth.par' % self.name, 'w') as f:
+              f.truncate()
+              f.write("synth\n")
+              f.write("standard_out '%s'\n" % self.standard_out_moog)
+              f.write("summary_out '%s'\n" % self.summary_out_moog)
+              f.write("smoothed_out '%s'\n" % self.smoothed_out_moog)
+              f.write("model_in '%s'\n" % self.model_in_moog)
+              f.write("lines_in '%s'\n" % self.lines_in_moog)
+              f.write("observed_in '%s'\n" % self.observed_in_moog)
+              f.write("atmosphere %i\n" % self.atm)
+              f.write("molecules %i\n" % self.mol)
+              f.write("trudamp %i\n" % self.tru)
+              f.write("lines %i\n" % self.lin)
+              f.write("flux/int %i\n" % self.flu)
+              f.write("damping %i\n" % self.dam)
+              #f.write("freeform 0\n")
+              f.write("freeform 1\n")
+              f.write("plot 3\n")
+              f.write("abundances %i 1\n" % self.N)
+              if self.N > 1:
+                  for k in range(self.N):
+                      f.write(" %i %f\n" % (self.Z[k], self.abunds[k]))
+              else:
+                  f.write(" %i %f\n" % (self.Z, self.abunds))
+              f.write("isotopes 0 1\n")
+              f.write("synlimits\n")
+              f.write(" %.2f %.2f %.2f %.1f\n" % (self.syn_start, self.syn_end,
+                  self.step, self.opac))
+              f.write("obspectrum 5\n")
+              f.write("plotpars 1\n")
+              f.write(" %.2f %.2f 0.05 1.05\n" % (self.wl_start, self.wl_end))
+              f.write(" %.4f %.4f %.3f %.3f\n" % (self.v_shift, self.wl_shift,
+                  self.y_shift_add,
+                  self.y_shift_mult))
+              #f.write(" gm %.3f 0.0 %.1f %.2f %.1f" % (self.gauss,
+              #        self.dark,
+              #        self.macro_v,
+              #        self.lorentz))
+              # JBarnes - same as above, but with \n at end to be cleaner for Fortran readers
+              f.write(" gm %.3f 0.0 %.1f %.2f %.1f\n" % (self.gauss, self.dark, self.macro_v, self.lorentz))
+              del f
++         # --- NEW: supply batch.par so MOOG doesn't need stdin
++         try:
++             par_src = './MOOGFEB2017/%s_synth.par' % self.name
++             par_dst = './batch.par'
++             # Prefer copy for portability; symlink if you prefer:
++             # if os.path.islink(par_dst) or os.path.exists(par_dst):
++             #     os.unlink(par_dst)
++             # os.symlink(par_src, par_dst)
++             shutil.copyfile(par_src, par_dst)
++             logging.info("MOOG batch.par prepared: %s -> %s", par_src, par_dst)
++         except Exception as e:
++             logging.error("Failed to prepare batch.par: %s", e)
+***************
+*** 468,491 ****
+      def change_vsini(self, grid_v):
+          self.create_batch()
+-         #os.system('MOOGSILENT > temp.log 2>&1 << EOF\nMOOGFEB2017/%s_synth.par\n\nEOF' % self.name)
+-         #os.system("printf '%s\n' 'MOOGFEB2017/%s_synth.par' \
+- MOOGSILENT > temp.log 2>&1" % (self.name, self.name))
+-         #subprocess.run(
+-         #    ["MOOGSILENT"],
+-         #    input=("MOOGFEB2017/%s_synth.par\n" % self.name).encode("ascii"),
+-         #    stdout=open("temp.log", "wb"),
+-         #    stderr=subprocess.STDOUT,
+-         #    check=False,
+-         #)
+-         with open("temp.log", "wb") as logf:
+-             subprocess.run(
+-                 ["MOOGSILENT"],
+-                 input=(f"MOOGFEB2017/{self.name}_synth.par\n").encode("ascii"),
+-                 stdout=logf,
+-                 stderr=subprocess.STDOUT,
+-                 check=False,
+-             )
++         # NEW: call MOOGSILENT without stdin; it will read ./batch.par
++         with open("temp.log", "wb") as logf:
++             proc = subprocess.run(
++                 ["MOOGSILENT"],
++                 stdout=logf,
++                 stderr=subprocess.STDOUT,
++                 check=False,
++             )
++         rc = proc.returncode if 'proc' in locals() else None
++         if rc not in (0, None):
++             logging.error("MOOGSILENT exited with code %s (change_vsini)", rc)
+          model = _loadtxt_numeric_only(self.smoothed_out) # JBARNES
+          if model.size == 0:
++             logging.error("MOOG smoothed output missing/empty in change_vsini: %s", self.smoothed_out)
+              synth_wl = np.arange(self.syn_start, self.syn_end, self.step)
+              synth_flux = np.zeros(synth_wl.size)
+          else:
+              model = np.atleast_2d(model)
+              synth_wl = model[:, 0]
+              synth_flux = model[:, 1]
+***************
+*** 533,556 ****
+      def change_ab(self, a):
+          self.abunds = a
+          self.create_batch()
+-         #os.system('MOOGSILENT > temp.log 2>&1 << EOF\nMOOGFEB2017/%s_synth.par\n\nEOF' % self.name)
+-         #os.system("printf '%s\n' 'MOOGFEB2017/%s_synth.par' \
+- MOOGSILENT > temp.log 2>&1" % (self.name, self.name))
+-         #subprocess.run(
+-         #    ["MOOGSILENT"],
+-         #    input=("MOOGFEB2017/%s_synth.par\n" % self.name).encode("ascii"),
+-         #    stdout=open("temp.log", "wb"),
+-         #    stderr=subprocess.STDOUT,
+-         #    check=False,
+-         #)
+-         with open("temp.log", "wb") as logf:
+-             subprocess.run(
+-                 ["MOOGSILENT"],
+-                 input=(f"MOOGFEB2017/{self.name}_synth.par\n").encode("ascii"),
+-                 stdout=logf,
+-                 stderr=subprocess.STDOUT,
+-                 check=False,
+-             )
++         # NEW: call MOOGSILENT without stdin; it will read ./batch.par
++         with open("temp.log", "wb") as logf:
++             proc = subprocess.run(
++                 ["MOOGSILENT"],
++                 stdout=logf,
++                 stderr=subprocess.STDOUT,
++                 check=False,
++             )
++         rc = proc.returncode if 'proc' in locals() else None
++         if rc not in (0, None):
++             logging.error("MOOGSILENT exited with code %s (change_ab)", rc)
+          model = _loadtxt_numeric_only(self.smoothed_out)
+          if model.size == 0:
+-             self.model = np.empty((0, 2)) # keep it an array
++             logging.error("MOOG smoothed output missing/empty in change_ab: %s", self.smoothed_out)
++             self.model = np.empty((0, 2)) # keep it an array
+              synth_wl = np.arange(self.syn_start, self.syn_end, self.step)
+              synth_flux = np.zeros(synth_wl.size)
+          else:
+              model = np.atleast_2d(model)
+              synth_wl = model[:, 0]
+              synth_flux = model[:, 1]
+***************
+*** 587,610 ****
+      def run(self):
+          self.create_batch()
+-         #os.system('MOOGSILENT > temp.log 2>&1 << EOF\nMOOGFEB2017/%s_synth.par\n\nEOF' % self.name)
+-         #os.system("printf '%s\n' 'MOOGFEB2017/%s_synth.par' \
+- MOOGSILENT > temp.log 2>&1" % (self.name, self.name))
+-         #subprocess.run(
+-         #    ["MOOGSILENT"],
+-         #    input=("MOOGFEB2017/%s_synth.par\n" % self.name).encode("ascii"),
+-         #    stdout=open("temp.log", "wb"),
+-         #    stderr=subprocess.STDOUT,
+-         #    check=False,
+-         #)
+-         with open("temp.log", "wb") as logf:
+-             subprocess.run(
+-                 ["MOOGSILENT"],
+-                 input=(f"MOOGFEB2017/{self.name}_synth.par\n").encode("ascii"),
+-                 stdout=logf,
+-                 stderr=subprocess.STDOUT,
+-                 check=False,
+-             )
++         # NEW: call MOOGSILENT without stdin; it will read ./batch.par
++         with open("temp.log", "wb") as logf:
++             proc = subprocess.run(
++                 ["MOOGSILENT"],
++                 stdout=logf,
++                 stderr=subprocess.STDOUT,
++                 check=False,
++             )
++         rc = proc.returncode if 'proc' in locals() else None
++         if rc not in (0, None):
++             logging.error("MOOGSILENT exited with code %s (run)", rc)
+          model = _loadtxt_numeric_only(self.smoothed_out) # JBARNES
+          if model.size == 0:
+-             self.model = np.empty((0, 2)) # keep it an ndarray
++             logging.error("MOOG smoothed output missing/empty in run: %s", self.smoothed_out)
++             self.model = np.empty((0, 2)) # keep it an ndarray
+              synth_wl = np.arange(self.syn_start, self.syn_end, self.step)
+              synth_flux = np.zeros(synth_wl.size)
+          else:
+              model = np.atleast_2d(model)
+              synth_wl = model[:, 0]
+              synth_flux = model[:, 1]

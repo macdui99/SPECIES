@@ -1,0 +1,45 @@
+
+*** CalcBroadening.py    2026-02-07
+--- CalcBroadening.py    2026-02-07
+***************
+*** 1038,1055 ****
+      try:
+          ab_par = './MOOGFEB2017/abfind_%s_v.par' % alias
+          shutil.copyfile(ab_par, './batch.par')
+          logging.info("batch.par prepared for abfind: %s -> ./batch.par", ab_par)
+      except Exception as e:
+          logging.error("Failed to prepare batch.par for abfind: %s", e)
+-     with open("temp.log", "wb") as logf:
+-         proc = subprocess.run(
+-             ["MOOGSILENT"],
+-             stdout=logf,
+-             stderr=subprocess.STDOUT,
+-             check=False,
+-         )
+-     rc = proc.returncode if 'proc' in locals() else None
+-     if rc not in (0, None):
+-         logging.error("MOOGSILENT exited with code %s (calc_ab)", rc)
++     # NUDGE: some MOOG builds still wait at startup in abfind mode unless stdin is tickled.
++     # Send a single newline (accept default 'batch.par') and guard with a timeout.
++     try:
++         with open("temp.log", "wb") as logf:
++             proc = subprocess.run(
++                 ["MOOGSILENT"],
++                 input=b"\\n",            # accept default 'batch.par'
++                 stdout=logf,
++                 stderr=subprocess.STDOUT,
++                 timeout=300,             # hard stop after 5 min
++                 check=False,
++             )
++         rc = proc.returncode
++         if rc not in (0, None):
++             logging.error("MOOGSILENT exited with code %s (calc_ab)", rc)
++     except subprocess.TimeoutExpired:
++         logging.error("MOOGSILENT (abfind) timed out after 300 s")
++         try:
++             with open("temp.log","rb") as fh:
++                 tail = fh.readlines()[-50:]
++             logging.error("Last MOOG lines before timeout:\\n%s",
++                           b"".join(tail).decode("utf-8","replace"))
++         except Exception as e:
++             logging.error("Failed reading temp.log tail after timeout: %s", e)
